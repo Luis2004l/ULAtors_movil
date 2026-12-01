@@ -53,3 +53,7 @@ export const jsonBody = (data: unknown): RequestInit => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(data),
 });
+
+export async function getHealthcheck() {
+  return request<Record<string, unknown>>('/', { method: 'GET' });
+}

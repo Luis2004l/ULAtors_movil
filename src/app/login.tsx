@@ -1,7 +1,6 @@
 import { ApiError } from '@/api/client';
-import { ErrorBanner } from '@/components/ErrorBanner';
+import { ErrorBanner, errorMessage } from '@/components/ErrorBanner';
 import { useAuth } from '@/context/AuthContext';
-import { errorMessage } from '@/utils/errors';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import {
@@ -25,7 +24,6 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dark, setDark] = useState(false);
   const isMobile = width < 600;
   const logoSize = isMobile ? 128 : 190;
   const logoMargin = height < 700 ? 4 : 0;
@@ -53,44 +51,14 @@ export default function LoginScreen() {
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
-      style={[styles.container, dark && styles.containerDark]}
+      style={styles.container}
     >
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View
-          style={[
-            styles.header,
-            isMobile && styles.headerMobile,
-            dark && styles.headerDark,
-          ]}
-        >
-          <Text
-            style={[
-              styles.brand,
-              isMobile && styles.brandMobile,
-              dark && styles.textDark,
-            ]}
-          >
-            ULAtorts
-          </Text>
-          <Pressable
-            style={[
-              styles.themeButton,
-              isMobile && styles.themeButtonMobile,
-              dark && styles.themeButtonDark,
-            ]}
-            onPress={() => setDark((current) => !current)}
-            accessibilityRole="button"
-            accessibilityLabel="Cambiar tema"
-          >
-            <Text style={styles.themeIcon}>{dark ? '☾' : '☀'}</Text>
-          </Pressable>
-        </View>
-
         <ScrollView
-          style={[styles.scrollView, dark && styles.scrollViewDark]}
+          style={styles.scrollView}
           contentContainerStyle={[
             styles.scrollContent,
             isMobile && styles.scrollContentMobile,
@@ -103,7 +71,6 @@ export default function LoginScreen() {
             style={[
               styles.content,
               isMobile && styles.contentMobile,
-              dark && styles.contentDark,
             ]}
           >
             <Image
@@ -123,7 +90,6 @@ export default function LoginScreen() {
               style={[
                 styles.title,
                 isMobile && styles.titleMobile,
-                dark && styles.textDark,
               ]}
             >
               Acceso de técnico
@@ -136,7 +102,6 @@ export default function LoginScreen() {
                 style={[
                   styles.label,
                   isMobile && styles.labelMobile,
-                  dark && styles.textDark,
                 ]}
               >
                 USUARIO
@@ -145,7 +110,6 @@ export default function LoginScreen() {
                 style={[
                   styles.input,
                   isMobile && styles.inputMobile,
-                  dark && styles.inputDark,
                 ]}
                 placeholder="Usuario"
                 placeholderTextColor="#94A3B8"
@@ -162,7 +126,6 @@ export default function LoginScreen() {
                 style={[
                   styles.label,
                   isMobile && styles.labelMobile,
-                  dark && styles.textDark,
                 ]}
               >
                 CONTRASEÑA
@@ -171,7 +134,6 @@ export default function LoginScreen() {
                 style={[
                   styles.input,
                   isMobile && styles.inputMobile,
-                  dark && styles.inputDark,
                 ]}
                 placeholder="Contraseña"
                 placeholderTextColor="#94A3B8"
@@ -208,103 +170,54 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  containerDark: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#F4F7FA',
+    
   },
   keyboardView: {
     flex: 1,
   },
   scrollView: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  scrollViewDark: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#F4F7FA',
   },
   scrollContent: {
     flexGrow: 1,
+    justifyContent: 'flex-start',
   },
   scrollContentMobile: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingVertical: 8,
-  },
-  header: {
-    height: 70,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 48,
-    backgroundColor: '#FFFFFF',
-  },
-  headerDark: {
-    backgroundColor: '#0F172A',
-  },
-  headerMobile: {
-    height: 60,
-    paddingHorizontal: 20,
-  },
-  brand: {
-    color: '#111827',
-    fontSize: 27,
-    lineHeight: 32,
-    fontWeight: '800',
-  },
-  brandMobile: {
-    fontSize: 23,
-    lineHeight: 28,
-  },
-  themeButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#94A3B8',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  themeButtonMobile: {
-    width: 42,
-    height: 42,
-    borderRadius: 10,
-  },
-  themeButtonDark: {
-    backgroundColor: '#1E293B',
-    borderColor: '#475569',
-  },
-  themeIcon: {
-    color: '#F59E0B',
-    fontSize: 21,
+    paddingTop: 4,
+    paddingBottom: 8,
   },
   content: {
-    flex: 0,
+    flex: 80,
+    marginTop:130,
     width: '100%',
     maxWidth: 720,
     alignSelf: 'center',
-    paddingHorizontal: 48,
-    paddingTop: 8,
+    padding: 28,
+    borderRadius: 28,
     backgroundColor: '#FFFFFF',
-  },
-  contentDark: {
-    backgroundColor: '#0F172A',
+    shadowColor: '#202B36',
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 7 },
+    elevation: 3,
   },
   contentMobile: {
     maxWidth: '100%',
-    paddingHorizontal: 20,
-    paddingTop: 4,
+    marginTop: 30,
+    paddingHorizontal: 22,
   },
   logo: {
     alignSelf: 'center',
+    margin: 20,
   },
   title: {
     fontSize: 30,
     lineHeight: 38,
     textAlign: 'center',
     fontWeight: '800',
-    color: '#111827',
+    color: '#34383D',
   },
   titleMobile: {
     fontSize: 26,
@@ -317,7 +230,7 @@ const styles = StyleSheet.create({
     marginBottom: 13,
   },
   label: {
-    color: '#111827',
+    color: '#69727C',
     fontSize: 15,
     lineHeight: 22,
     fontWeight: '800',
@@ -330,27 +243,22 @@ const styles = StyleSheet.create({
   input: {
     height: 59,
     width: '100%',
-    borderWidth: 1.5,
-    borderColor: '#334155',
-    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E1E6EC',
+    borderRadius: 14,
     paddingHorizontal: 16,
-    color: '#172554',
-    backgroundColor: '#E4E4E4',
+    color: '#171B20',
+    backgroundColor: '#F0F3F7',
     fontSize: 17,
   },
   inputMobile: {
     height: 55,
-    borderRadius: 11,
-  },
-  inputDark: {
-    color: '#F8FAFC',
-    backgroundColor: '#1E293B',
-    borderColor: '#64748B',
+    borderRadius: 14,
   },
   button: {
     height: 66,
-    backgroundColor: '#59ACD0',
-    borderRadius: 15,
+    backgroundColor: '#1672CE',
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 25,
@@ -358,16 +266,12 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.7 },
   buttonMobile: {
     height: 62,
-    borderRadius: 13,
+    borderRadius: 16,
     marginTop: 21,
   },
   buttonText: {
     color: '#FFFFFF',
     fontWeight: '800',
     fontSize: 18,
-    textTransform: 'uppercase',
-  },
-  textDark: {
-    color: '#F8FAFC',
   },
 });
