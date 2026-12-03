@@ -99,10 +99,11 @@ export default function SensorScreen() {
   const selectedSite = sites.find((site) => site.id === selectedSiteId);
 
   return (
+//mostrar el centro selecionado en el formulario de nuevo sensor
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Nuevo sensor</Text>
-        <Text style={styles.subtitle}>Centro: {selectedSite?.name || 'Selecciona uno'}</Text>
+        <Text style={styles.title}>Nuevo sensor:{'\n'} 
+          {selectedSite?.name || 'Selecciona uno'}</Text>
         <ErrorBanner message={error} />
 
         {loading ? (
@@ -110,26 +111,7 @@ export default function SensorScreen() {
         ) : (
           <>
             <View style={styles.formCard}>
-              {sites.length > 1 && (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  {sites.map((site) => (
-                    <Pressable
-                      key={site.id}
-                      style={[styles.filter, selectedSiteId === site.id && styles.filterActive]}
-                      onPress={() => setSelectedSiteId(site.id)}
-                    >
-                      <Text
-                        style={[
-                          styles.filterText,
-                          selectedSiteId === site.id && styles.filterTextActive,
-                        ]}
-                      >
-                        {site.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              )}
+
 
               <Text style={styles.label}>NOMBRE DEL SENSOR</Text>
               <TextInput
