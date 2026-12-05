@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,7 +19,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 type InterventionWithNames = Intervention & {
   site_name?: string;
   sensor_name?: string;
-  opened_by_name?: string;
 };
 
 const OUTCOMES: { value: InterventionOutcome; label: string }[] = [
@@ -37,6 +36,7 @@ export default function InterventionDetailScreen() {
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmVisible, setConfirmVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -76,6 +76,7 @@ export default function InterventionDetailScreen() {
 
   const submit = async () => {
     if (!intervention || !outcome) return;
+    setConfirmVisible(false);
     setSubmitting(true);
     setError(null);
     try {
@@ -101,13 +102,60 @@ export default function InterventionDetailScreen() {
     }
   };
 
+  const interventionContext = intervention
+    ? `${siteName || `Centro ${intervention.site_id}`} · ${
+        intervention.sensor_name
+          ? `Sensor ${intervention.sensor_name}`
+          : intervention.sensor_id
+            ? `Sensor ${intervention.sensor_id}`
+            : 'Intervención general'
+      }`
+    : 'Completa el resultado de la intervención';
+
   return (
     <SafeAreaView style={styles.container}>
+      <Modal
+        visible={confirmVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setConfirmVisible(false)}
+            accessibilityLabel="Cancelar cierre"
+          />
+          <View style={styles.confirmDialog} accessibilityRole="alert">
+            <Text style={styles.confirmTitle}>Confirmar cierre</Text>
+            <Text style={styles.confirmMessage}>
+              ¿Estás seguro de cerrar esta intervención?
+            </Text>
+            <View style={styles.confirmActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setConfirmVisible(false)}
+                style={styles.cancelButton}
+              >
+                <Text style={styles.cancelButtonText}>Cancelar</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={submit}
+                style={styles.confirmButton}
+              >
+                <Text style={styles.confirmButtonText}>Cerrar intervención</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.back}>
-          <Text style={styles.backText}>←</Text>
+          <Text style={styles.backText}>‹</Text>
         </Pressable>
-        <Text style={styles.brand} numberOfLines={1}>Intervención #{id}</Text>
+        <Text style={styles.brand} numberOfLines={1}>Cerrar intervención #{id}</Text>
       </View>
 
       {loading ? (
@@ -118,95 +166,56 @@ export default function InterventionDetailScreen() {
 
           <View style={styles.card}>
             <Text style={styles.title}>Registrar cierre</Text>
-            <Text style={styles.subtitle}>Completa el resultado de la intervención</Text>
+            <Text style={styles.subtitle}>{interventionContext}</Text>
 
             {intervention && (
               <>
-              <View style={styles.info}>
-                <View style={styles.infoHeading}>
-                  <Text style={styles.siteName}>{siteName || 'Centro'}</Text>
-                  <Text style={styles.openBadge}>• Abierto</Text>
-                </View>
-                <Text style={styles.infoText}>
-                  {intervention.sensor_name
-                    ? `Sensor ${intervention.sensor_name}`
-                    : intervention.sensor_id
-                      ? `Sensor ${intervention.sensor_id}`
-                      : 'Intervención general'}
-                </Text>
-              </View>
-
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Motivo</Text>
-                <Text style={styles.detailValue}>{intervention.reason}</Text>
-              </View>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Abrió</Text>
-                <Text style={styles.detailValue}>
-                  Usuario {intervention.opened_by_name || intervention.opened_by}
-                </Text>
-                <Text style={styles.detailMeta}>{intervention.opened_at}</Text>
-              </View>
-
-              <Text style={styles.sectionLabel}>Resultado de la intervención</Text>
-              <View style={styles.outcomes}>
-                {OUTCOMES.map((option) => (
-                  <Pressable
-                    key={option.value}
-                    style={[
-                      styles.outcome,
-                      outcome === option.value && styles.outcomeActive,
-                    ]}
-                    onPress={() => setOutcome(option.value)}
-                  >
-                    <Text
+                <Text style={styles.sectionLabel}>Resultado de la intervención</Text>
+                <View style={styles.outcomes}>
+                  {OUTCOMES.map((option) => (
+                    <Pressable
+                      key={option.value}
                       style={[
-                        styles.outcomeText,
-                        outcome === option.value && styles.outcomeTextActive,
+                        styles.outcome,
+                        outcome === option.value && styles.outcomeActive,
                       ]}
+                      onPress={() => setOutcome(option.value)}
                     >
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+                      <Text
+                        style={[
+                          styles.outcomeText,
+                          outcome === option.value && styles.outcomeTextActive,
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
 
-              <TextInput
-                style={styles.notes}
-                value={notes}
-                onChangeText={setNotes}
-                placeholder="Notas opcionales…"
-                placeholderTextColor="#94A3B8"
-                multiline
-              />
+                <TextInput
+                  style={styles.notes}
+                  value={notes}
+                  onChangeText={setNotes}
+                  placeholder="Notas opcionales…"
+                  placeholderTextColor="#94A3B8"
+                  multiline
+                />
 
-              <Pressable
-                style={[
-                  styles.button,
-                  (!outcome || submitting) && styles.buttonDisabled,
-                ]}
-                onPress={() =>
-                  Alert.alert(
-                    'Confirmar cierre',
-                    '¿Estás seguro de cerrar esta intervención?',
-                    [
-                      { text: 'Cancelar', style: 'cancel' },
-                      {
-                        text: 'Cerrar intervención',
-                        style: 'destructive',
-                        onPress: submit,
-                      },
-                    ],
-                  )
-                }
-                disabled={!outcome || submitting}
-              >
-                {submitting ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.buttonText}>CERRAR INTERVENCIÓN</Text>
-                )}
-              </Pressable>
+                <Pressable
+                  style={[
+                    styles.button,
+                    (!outcome || submitting) && styles.buttonDisabled,
+                  ]}
+                  onPress={() => setConfirmVisible(true)}
+                  disabled={!outcome || submitting}
+                >
+                  {submitting ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.buttonText}>CERRAR INTERVENCIÓN</Text>
+                  )}
+                </Pressable>
               </>
             )}
           </View>
@@ -218,6 +227,58 @@ export default function InterventionDetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F4F7FA' },
+  modalOverlay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalBackdrop: {
+    ...StyleSheet
+    backgroundColor: 'rgba(32, 43, 54, 0.36)',
+  },
+  confirmDialog: {
+    width: '100%',
+    maxWidth: 420,
+    padding: 22,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#202B36',
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 5,
+  },
+  confirmTitle: { color: '#34383D', fontSize: 20, fontWeight: '700' },
+  confirmMessage: { color: '#69727C', fontSize: 15, lineHeight: 22, marginTop: 8 },
+  confirmActions: { flexDirection: 'row', gap: 10, marginTop: 22 },
+  cancelButton: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E1E6EC',
+    backgroundColor: '#F4F7FA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  cancelButtonText: { color: '#4B5560', fontSize: 14, fontWeight: '700' },
+  confirmButton: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: 16,
+    backgroundColor: '#1672CE',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  confirmButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
   header: {
     minHeight: 76,
     flexDirection: 'row',
@@ -225,12 +286,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   back: {
-    width: 44,
+    width: 48,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E3E8EF',
+    shadowColor: '#202B36',
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
-  backText: { color: '#3F454B', fontSize: 32, lineHeight: 38 },
+  backText: {
+    color: '#1672CE',
+    fontSize: 38,
+    lineHeight: 42,
+    marginTop: -4,
+  },
   brand: {
     flex: 1,
     color: '#34383D',
@@ -252,40 +327,6 @@ const styles = StyleSheet.create({
   },
   title: { color: '#34383D', fontSize: 22, fontWeight: '700' },
   subtitle: { color: '#69727C', fontSize: 14, marginTop: 5, marginBottom: 16 },
-  info: {
-    borderRadius: 18,
-    backgroundColor: '#F0F3F7',
-    padding: 16,
-    marginBottom: 12,
-  },
-  infoHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  siteName: { flex: 1, color: '#34383D', fontSize: 18, fontWeight: '700' },
-  infoText: { color: '#252A30', fontSize: 15, marginTop: 10 },
-  openBadge: {
-    backgroundColor: '#FEE2E2',
-    color: '#B91C1C',
-    borderRadius: 12,
-    overflow: 'hidden',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  detailRow: {
-    padding: 16,
-    marginTop: 2,
-    marginBottom: 10,
-    borderRadius: 18,
-    backgroundColor: '#F0F3F7',
-  },
-  detailLabel: { color: '#69727C', fontSize: 14, marginBottom: 7 },
-  detailValue: { color: '#171B20', fontSize: 16, fontWeight: '600' },
-  detailMeta: { color: '#69727C', fontSize: 13, marginTop: 6 },
   sectionLabel: {
     color: '#34383D',
     fontSize: 15,

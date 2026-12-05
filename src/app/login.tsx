@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-    backgroundColor: '#F4F7FA',
+    backgroundColor: '#FFFFFF',
   },
   scrollContent: {
     flexGrow: 1,
@@ -189,23 +189,17 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   content: {
-    flex: 80,
     marginTop:130,
     width: '100%',
     maxWidth: 720,
-    alignSelf: 'center',
     padding: 28,
     borderRadius: 28,
     backgroundColor: '#FFFFFF',
-    shadowColor: '#202B36',
-    shadowOpacity: 0.07,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 7 },
-    elevation: 3,
+   
   },
   contentMobile: {
     maxWidth: '100%',
-    marginTop: 30,
+    marginTop: 100,
     paddingHorizontal: 22,
   },
   logo: {

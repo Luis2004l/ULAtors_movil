@@ -12,7 +12,7 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!!token}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="intervention/detail_intervention" />
+        <Stack.Screen name="intervention" />
         <Stack.Screen name='sensor/new_sensor'/>
       </Stack.Protected>
       <Stack.Protected guard={!token}>

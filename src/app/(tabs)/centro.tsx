@@ -64,7 +64,7 @@ export default function CenterScreen() {
   const online = sensors.filter((sensor) => sensor.status === 'ok').length;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.brand}>ULAtorts</Text>
         <Text style={styles.title}>Centro</Text>
