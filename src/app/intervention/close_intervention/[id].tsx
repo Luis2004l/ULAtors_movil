@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   modalBackdrop: {
-    ...StyleSheet
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(32, 43, 54, 0.36)',
   },
   confirmDialog: {
