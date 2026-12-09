@@ -1,14 +1,15 @@
 import { ApiError } from '@/api/client';
 import { getInterventions, Intervention } from '@/api/interventions';
+import { getSensors } from '@/api/sensors';
 import { getSites, Site } from '@/api/sites';
 import { ErrorBanner, errorMessage } from '@/components/ErrorBanner';
 import { useAuth } from '@/context/AuthContext';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, Pressable,
+  ActivityIndicator, Modal, Pressable,
   RefreshControl, ScrollView,
-  StyleSheet, Text, View,
+  StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,14 +18,21 @@ type InterventionWithNames = Intervention & {
   sensor_name?: string;
 };
 
+function normalizeSearchValue(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
 export default function HomeScreen() {
   const { signOut } = useAuth();
   const [interventions, setInterventions] = useState<InterventionWithNames[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
+  const [sensorNames, setSensorNames] = useState<Map<number, string>>(new Map());
   const [selectedSite, setSelectedSite] = useState<number | null>(null);
+  const [searchText, setSearchText] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [menuVisible, setMenuVisible] = useState(false);
 
   const load = useCallback(async (refresh = false) => {
     if (refresh) {
@@ -34,17 +42,21 @@ export default function HomeScreen() {
     }
     setError(null);
     try {
-      const [interventionResult, siteResult] = await Promise.all([
+      const [interventionResult, siteResult, sensorResult] = await Promise.all([
         getInterventions({ status: 'open', page: 1, page_size: 100 }),
         getSites({ active: true, page: 1, page_size: 100 }),
+        getSensors({ page: 1, page_size: 100 }),
       ]);
       setInterventions(interventionResult.data as InterventionWithNames[]);
       setSites(siteResult.data);
+      setSensorNames(
+        new Map(sensorResult.data.map((sensor) => [sensor.id, sensor.sensor_name])),
+      );
     } catch (caughtError) {
       setError(
         caughtError instanceof ApiError
           ? errorMessage(caughtError)
-          : 'No se pudieron cargar las intervenciones.',
+          : 'No se pudieron cargar las intervenciones y sus sensores.',
       );
     } finally {
       setLoading(false);
@@ -58,17 +70,56 @@ export default function HomeScreen() {
     }, [load]),
   );
 
-  const visible = selectedSite
-    ? interventions.filter((item) => item.site_id === selectedSite)
-    : interventions;
+  const normalizedSearch = normalizeSearchValue(searchText.trim());
+  const visible = interventions.filter((item) => {
+    if (selectedSite !== null && item.site_id !== selectedSite) return false;
+    if (!normalizedSearch) return true;
+
+    const site = sites.find((candidate) => candidate.id === item.site_id);
+    const searchableValues = [
+      site?.name,
+      site?.code,
+      site?.area,
+      item.site_name,
+      String(item.site_id),
+      item.sensor_name,
+      item.sensor_id === null ? '' : sensorNames.get(item.sensor_id),
+      item.sensor_id === null ? '' : String(item.sensor_id),
+    ];
+    return searchableValues.some(
+      (value) => value && normalizeSearchValue(value).includes(normalizedSearch),
+    );
+  });
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={signOut} style={styles.logout}>
-          <Text style={styles.logoutText}>Salir</Text>
-        </Pressable>
-      </View>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setMenuVisible(false)}
+            accessibilityLabel="Cerrar menú"
+          />
+          <View style={styles.menuPopup}>
+            <Text style={styles.menuTitle}>Menú</Text>
+            <Pressable
+              onPress={() => {
+                setMenuVisible(false);
+                signOut();
+              }}
+              style={styles.menuItem}
+              accessibilityRole="button"
+            >
+              <Text style={styles.menuItemText}>Cerrar sesión</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -79,9 +130,30 @@ export default function HomeScreen() {
           />
         }
       >
-        <Text style={styles.title}>Mis intervenciones</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>Mis intervenciones</Text>
+          <Pressable
+            onPress={() => setMenuVisible(true)}
+            style={styles.menuButton}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir menú"
+          >
+            <Text style={styles.menuIcon}>☰</Text>
+          </Pressable>
+        </View>
         <Text style={styles.subtitle}>Pendientes de atención · {visible.length}</Text>
         <ErrorBanner message={error} />
+
+        <TextInput
+          accessibilityLabel="Buscar por centro o sensor"
+          style={styles.searchInput}
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder="Buscar centro o sensor"
+          placeholderTextColor="#8A949F"
+          returnKeyType="search"
+          autoCapitalize="none"
+        />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <Pressable
@@ -114,11 +186,17 @@ export default function HomeScreen() {
           <ActivityIndicator size="large" color="#1A5CFF" style={styles.loader} />
         ) : visible.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No hay intervenciones pendientes</Text>
+            <Text style={styles.emptyText}>
+              {searchText.trim() || selectedSite !== null
+                ? 'No hay intervenciones que coincidan con los filtros'
+                : 'No hay intervenciones pendientes'}
+            </Text>
           </View>
         ) : (
           visible.map((item) => {
             const site = sites.find((candidate) => candidate.id === item.site_id);
+            const sensorName = item.sensor_name
+              || (item.sensor_id === null ? undefined : sensorNames.get(item.sensor_id));
             return (
               <Pressable
                 key={item.id}
@@ -135,10 +213,10 @@ export default function HomeScreen() {
                     {item.site_name || site?.name || `Centro ${item.site_id}`}
                   </Text>
                   <Text style={styles.cardMeta}>
-                    {item.sensor_name
-                      ? `Sensor ${item.sensor_name}`
-                      : item.sensor_id
-                        ? `Sensor ${item.sensor_id}`
+                    {sensorName
+                      ? `${sensorName}`
+                      : item.sensor_id !== null
+                        ? ` ${item.sensor_id}`
                         : 'Intervención general'}
                   </Text>
                   <Text style={styles.reason}>{item.reason}</Text>
@@ -162,18 +240,71 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  logout: {
+  menuButton: {
     borderWidth: 1.5,
     borderColor: '#1672CE',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: 16,
+    width: 46,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#FFFFFF',
   },
-  logoutText: { color: '#1672CE', fontWeight: '700', fontSize: 14 },
+  menuIcon: { color: '#1672CE', fontSize: 23, fontWeight: '700' },
+  modalOverlay: {
+    flex: 1,
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(32, 43, 54, 0.28)',
+  },
+  menuPopup: {
+    position: 'absolute',
+    top: 58,
+    right: 22,
+    width: 220,
+    borderRadius: 20,
+    padding: 18,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#202B36',
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 5,
+  },
+  menuTitle: {
+    color: '#34383D',
+    fontSize: 17,
+    fontWeight: '700',
+    marginBottom: 10,
+  },
+  menuItem: {
+    borderRadius: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    backgroundColor: '#F4F7FA',
+  },
+  menuItemText: { color: '#1672CE', fontSize: 14, fontWeight: '700' },
   content: { paddingHorizontal: 22, paddingBottom: 28 },
-  title: { color: '#34383D', fontSize: 25, fontWeight: '700', marginBottom: 4 },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  title: { color: '#34383D', fontSize: 25, fontWeight: '700', flexShrink: 1 },
   subtitle: { color: '#69727C', fontSize: 14, fontWeight: '500', marginBottom: 18 },
+  searchInput: {
+    minHeight: 50,
+    borderWidth: 1,
+    borderColor: '#E1E6EC',
+    borderRadius: 16,
+    paddingHorizontal: 15,
+    marginBottom: 12,
+    backgroundColor: '#FFFFFF',
+    color: '#252A30',
+    fontSize: 15,
+  },
   filter: {
     borderWidth: 1,
     borderColor: '#E1E6EC',

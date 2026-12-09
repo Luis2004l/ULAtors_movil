@@ -59,7 +59,7 @@ export default function CenterScreen() {
   } = useCenterDashboard(mapRef);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.brand}>ULAtorts</Text>
         <Text style={styles.title}>Centros</Text>

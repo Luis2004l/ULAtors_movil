@@ -133,7 +133,7 @@ export default function InterventionDetailScreen() {
             onPress={() => router.back()}
             style={styles.headerButton}
           >
-            <Text style={styles.backText}>←</Text>
+            <Text style={styles.backText}>‹</Text>
           </Pressable>
           <Text style={styles.headerTitle} numberOfLines={1}>
             Intervención #{getInterventionLabel(String(id))}
@@ -192,7 +192,7 @@ export default function InterventionDetailScreen() {
                     <Pressable
                       accessibilityRole="button"
                       onPress={() =>
-                        router.push({
+                        router.replace({
                           pathname: '/intervention/close_intervention/[id]',
                           params: { id: String(intervention.id) },
                         })
@@ -225,12 +225,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   headerButton: {
-    width: 44,
+    width: 48,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E3E8EF',
+    shadowColor: '#202B36',
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
-  backText: { color: '#3F454B', fontSize: 32, lineHeight: 38 },
+  backText: {
+    color: '#1672CE',
+    fontSize: 38,
+    lineHeight: 42,
+    marginTop: -4,
+  },
   headerTitle: {
     flex: 1,
     color: '#34383D',
