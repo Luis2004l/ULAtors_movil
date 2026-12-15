@@ -13,7 +13,8 @@ function RootNavigator() {
       <Stack.Protected guard={!!token}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="intervention" />
-        <Stack.Screen name='sensor/new_sensor'/>
+        <Stack.Screen name="sensor/new_sensor" />
+        <Stack.Screen name="site/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!token}>
         <Stack.Screen name="login" />

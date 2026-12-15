@@ -1,4 +1,4 @@
-import type { Site } from '@/api/sites';
+import type { Site, SiteSensor } from '@/api/sites';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 // Colores base usados para los estados agregados de los centros.
@@ -10,25 +10,32 @@ const SITE_STATUS_COLORS = {
 
 export type SiteStatusFilter = keyof typeof SITE_STATUS_COLORS;
 
+export function getSensorStatus(
+  sensor: Pick<SiteSensor, 'transmitting' | 'status'>,
+): SiteStatusFilter {
+  if (!sensor.transmitting || sensor.status === 'no_data') return 'disconnected';
+  return sensor.status === 'ok' ? 'ok' : 'out_of_range';
+}
+
 // Etiquetas y colores normal/activo de cada filtro de centro.
 const SITE_STATUS_FILTERS: {
   value: SiteStatusFilter;
   label: string;
+  pluralLabel?: string;
   color: string;
-  activeColor: string;
-  textColor: string;
-  selectedTextColor: string;
 }[] = [
-  { value: 'disconnected', label: 'Desconectado', color: SITE_STATUS_COLORS.disconnected, activeColor: '#C92F3B', textColor: '#B4232F', selectedTextColor: '#FFFFFF' },
-  { value: 'out_of_range', label: 'Fuera de rango', color: SITE_STATUS_COLORS.out_of_range, activeColor: '#F2C94C', textColor: '#795600', selectedTextColor: '#302400' },
-  { value: 'ok', label: 'Sin alertas', color: SITE_STATUS_COLORS.ok, activeColor: '#118254', textColor: '#08724C', selectedTextColor: '#FFFFFF' },
+  { value: 'disconnected', label: 'Desconectado', pluralLabel: 'Desconectados', color: SITE_STATUS_COLORS.disconnected },
+  { value: 'out_of_range', label: 'Fuera de rango', color: SITE_STATUS_COLORS.out_of_range },
+  { value: 'ok', label: 'Sin alertas', color: SITE_STATUS_COLORS.ok },
 ];
 
 // Prioriza desconectado, luego fuera de rango y, si no hay alertas, sin alertas.
 export function getSiteStatus(site: Site): SiteStatusFilter {
   const sensors = site.sensors ?? [];
-  if (sensors.some((sensor) => !sensor.transmitting || sensor.status === 'no_data')) return 'disconnected';
-  if (sensors.some((sensor) => sensor.status === 'out_of_range')) {
+  if (sensors.some((sensor) => getSensorStatus(sensor) === 'disconnected')) {
+    return 'disconnected';
+  }
+  if (sensors.some((sensor) => getSensorStatus(sensor) === 'out_of_range')) {
     return 'out_of_range';
   }
   return 'ok';
@@ -76,23 +83,38 @@ export function SiteStatusFilters({
         const isSelected = selected === filter.value;
         const isMuted = selected !== null && !isSelected;
         const count = counts[filter.value];
+        const label = count === 1
+          ? filter.label
+          : filter.pluralLabel ?? filter.label;
 
         return (
           <View key={filter.value} style={styles.filterItem}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Filtrar centros: ${filter.label}`} accessibilityState={{ selected: isSelected }} onPress={() => onSelect(filter.value)} style={[styles.button, { borderColor: filter.color }, isSelected && { backgroundColor: filter.activeColor }, isMuted && styles.inactiveButton]}>
-              <View style={[styles.statusDot, { backgroundColor: filter.color }]} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Filtrar centros: ${label} (${count})`}
+              accessibilityState={{ selected: isSelected }}
+              onPress={() => onSelect(filter.value)}
+              style={[
+                styles.button,
+                isMuted && styles.inactiveButton,
+                {
+                  borderColor: filter.color,
+                  backgroundColor: isSelected ? filter.color : '#FFFFFF',
+                },
+              ]}
+            >
               <Text
-                numberOfLines={1}
+                numberOfLines={2}
                 adjustsFontSizeToFit
                 minimumFontScale={0.75}
-                style={[styles.label, { color: isSelected ? filter.selectedTextColor : filter.textColor }]}
+                style={[styles.label, isSelected && styles.labelSelected]}
               >
-                {filter.label}
+                {label}
+              </Text>
+              <Text style={[styles.count, isSelected && styles.labelSelected]}>
+                {count}
               </Text>
             </Pressable>
-            <Text style={[styles.count, { color: filter.textColor }, isMuted && styles.inactiveCount]}>
-              {count} {count === 1 ? 'centro' : 'centros'}
-            </Text>
           </View>
         );
       })}
@@ -104,10 +126,9 @@ export function SiteStatusFilters({
 const styles = StyleSheet.create({
   container: { width: '100%', flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 13 },
   filterItem: { flex: 1, minWidth: 0, alignItems: 'center' },
-  button: { width: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderRadius: 18, paddingHorizontal: 6, paddingVertical: 9 },
-  inactiveButton: { opacity: 0.4 },
-  inactiveCount: { opacity: 0.4 },
-  statusDot: { width: 9, height: 9, borderRadius: 5, marginRight: 5 },
-  count: { marginTop: 4, fontSize: 12, fontWeight: '700' },
-  label: { flexShrink: 1, fontSize: 12, fontWeight: '700' },
+  button: { width: '100%', minHeight: 60, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E1E6EC', borderRadius: 18, paddingHorizontal: 6, paddingVertical: 8, backgroundColor: '#FFFFFF' },
+  inactiveButton: { opacity: 0.55 },
+  label: { width: '100%', color: '#4B5560', fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  count: { color: '#4B5560', fontSize: 12, fontWeight: '700', marginTop: 2 },
+  labelSelected: { color: '#FFFFFF' },
 });

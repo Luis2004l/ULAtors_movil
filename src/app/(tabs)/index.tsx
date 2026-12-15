@@ -8,7 +8,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator, Modal, Pressable,
-  RefreshControl, ScrollView,
+  KeyboardAvoidingView, Platform, RefreshControl, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -120,8 +120,15 @@ export default function HomeScreen() {
           </View>
         </View>
       </Modal>
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
       <ScrollView
+        style={styles.keyboardScrollView}
         contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -227,12 +234,15 @@ export default function HomeScreen() {
           })
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F4F7FA' },
+  keyboardView: { flex: 1 },
+  keyboardScrollView: { flex: 1 },
   header: {
     height: 64,
     paddingHorizontal: 22,
@@ -285,7 +295,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F4F7FA',
   },
   menuItemText: { color: '#1672CE', fontSize: 14, fontWeight: '700' },
-  content: { paddingHorizontal: 22, paddingBottom: 28 },
+  content: { flexGrow: 1, paddingHorizontal: 22, paddingBottom: 36 },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',

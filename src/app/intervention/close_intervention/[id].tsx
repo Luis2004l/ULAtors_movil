@@ -6,8 +6,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -151,6 +153,10 @@ export default function InterventionDetailScreen() {
         </View>
       </Modal>
 
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.back}>
           <Text style={styles.backText}>‹</Text>
@@ -161,7 +167,12 @@ export default function InterventionDetailScreen() {
       {loading ? (
         <ActivityIndicator size="large" color="#1A5CFF" style={styles.loader} />
       ) : (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
           <ErrorBanner message={error} />
 
           <View style={styles.card}>
@@ -221,12 +232,15 @@ export default function InterventionDetailScreen() {
           </View>
         </ScrollView>
       )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F4F7FA' },
+  keyboardView: { flex: 1 },
+  scrollView: { flex: 1 },
   modalOverlay: {
     flex: 1,
     alignItems: 'center',
@@ -314,7 +328,7 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   loader: { marginTop: 80 },
-  content: { paddingHorizontal: 22, paddingTop: 20, paddingBottom: 36 },
+  content: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 20, paddingBottom: 44 },
   card: {
     padding: 20,
     borderRadius: 28,
