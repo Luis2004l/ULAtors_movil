@@ -104,7 +104,7 @@ export function SiteStatusFilters({
               ]}
             >
               <Text
-                numberOfLines={2}
+                numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.75}
                 style={[styles.label, isSelected && styles.labelSelected]}
@@ -124,11 +124,11 @@ export function SiteStatusFilters({
 
 // Estilos del grupo de filtros, sus botones y los conteos.
 const styles = StyleSheet.create({
-  container: { width: '100%', flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 13 },
+  container: { width: '100%', flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 12 },
   filterItem: { flex: 1, minWidth: 0, alignItems: 'center' },
-  button: { width: '100%', minHeight: 60, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E1E6EC', borderRadius: 18, paddingHorizontal: 6, paddingVertical: 8, backgroundColor: '#FFFFFF' },
+  button: { width: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderColor: '#E1E6EC', borderRadius: 18, paddingHorizontal: 8, paddingVertical: 10, backgroundColor: '#FFFFFF' },
   inactiveButton: { opacity: 0.55 },
-  label: { width: '100%', color: '#4B5560', fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  count: { color: '#4B5560', fontSize: 12, fontWeight: '700', marginTop: 2 },
+  label: { flexShrink: 1, color: '#4B5560', fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  count: { flexShrink: 0, color: '#4B5560', fontSize: 12, fontWeight: '700' },
   labelSelected: { color: '#FFFFFF' },
 });

@@ -3,11 +3,11 @@ import { getInterventions, Intervention } from '@/api/interventions';
 import { getSensors } from '@/api/sensors';
 import { getSites, Site } from '@/api/sites';
 import { ErrorBanner, errorMessage } from '@/components/ErrorBanner';
-import { useAuth } from '@/context/AuthContext';
+import SignOutMenu from '@/components/SignOutMenu';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, Modal, Pressable,
+  ActivityIndicator, Pressable,
   KeyboardAvoidingView, Platform, RefreshControl, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
@@ -23,7 +23,6 @@ function normalizeSearchValue(value: string) {
 }
 
 export default function HomeScreen() {
-  const { signOut } = useAuth();
   const [interventions, setInterventions] = useState<InterventionWithNames[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
   const [sensorNames, setSensorNames] = useState<Map<number, string>>(new Map());
@@ -32,7 +31,6 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [menuVisible, setMenuVisible] = useState(false);
 
   const load = useCallback(async (refresh = false) => {
     if (refresh) {
@@ -93,33 +91,6 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
-      <Modal
-        visible={menuVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setMenuVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setMenuVisible(false)}
-            accessibilityLabel="Cerrar menú"
-          />
-          <View style={styles.menuPopup}>
-            <Text style={styles.menuTitle}>Menú</Text>
-            <Pressable
-              onPress={() => {
-                setMenuVisible(false);
-                signOut();
-              }}
-              style={styles.menuItem}
-              accessibilityRole="button"
-            >
-              <Text style={styles.menuItemText}>Cerrar sesión</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -139,14 +110,7 @@ export default function HomeScreen() {
       >
         <View style={styles.titleRow}>
           <Text style={styles.title}>Mis intervenciones</Text>
-          <Pressable
-            onPress={() => setMenuVisible(true)}
-            style={styles.menuButton}
-            accessibilityRole="button"
-            accessibilityLabel="Abrir menú"
-          >
-            <Text style={styles.menuIcon}>☰</Text>
-          </Pressable>
+          <SignOutMenu />
         </View>
         <Text style={styles.subtitle}>Pendientes de atención · {visible.length}</Text>
         <ErrorBanner message={error} />
@@ -250,51 +214,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  menuButton: {
-    borderWidth: 1.5,
-    borderColor: '#1672CE',
-    borderRadius: 16,
-    width: 46,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  menuIcon: { color: '#1672CE', fontSize: 23, fontWeight: '700' },
-  modalOverlay: {
-    flex: 1,
-  },
-  modalBackdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(32, 43, 54, 0.28)',
-  },
-  menuPopup: {
-    position: 'absolute',
-    top: 58,
-    right: 22,
-    width: 220,
-    borderRadius: 20,
-    padding: 18,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#202B36',
-    shadowOpacity: 0.12,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 5,
-  },
-  menuTitle: {
-    color: '#34383D',
-    fontSize: 17,
-    fontWeight: '700',
-    marginBottom: 10,
-  },
-  menuItem: {
-    borderRadius: 14,
-    paddingHorizontal: 13,
-    paddingVertical: 12,
-    backgroundColor: '#F4F7FA',
-  },
-  menuItemText: { color: '#1672CE', fontSize: 14, fontWeight: '700' },
   content: { flexGrow: 1, paddingHorizontal: 22, paddingBottom: 36 },
   titleRow: {
     flexDirection: 'row',

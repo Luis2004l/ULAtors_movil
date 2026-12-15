@@ -1,10 +1,4 @@
 import type { Site } from '@/api/sites';
-import styles from '@/components/centerScreenStyles';
-import { ErrorBanner, errorMessage } from '@/components/ErrorBanner';
-import {
-  getSiteMarkerColor,
-  SiteStatusFilters,
-} from '@/components/SiteStatusFilters';
 import {
   CenterMapMarker,
   MARKER_ANCHOR_OFFSET,
@@ -12,10 +6,17 @@ import {
   MarkerHitTarget,
   type MarkerDisplayPosition,
 } from '@/components/CenterMapMarkers';
+import styles from '@/components/centerScreenStyles';
+import { ErrorBanner, errorMessage } from '@/components/ErrorBanner';
+import SignOutMenu from '@/components/SignOutMenu';
+import {
+  getSiteMarkerColor,
+  SiteStatusFilters,
+} from '@/components/SiteStatusFilters';
 import useCenterDashboard from '@/hooks/useCenterDashboard';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -124,8 +125,11 @@ function MapDirectionButton({
 
 export default function CenterScreen() {
   const mapRef = useRef<MapView | null>(null);
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const scrollOffsetY = useRef(0);
+  const pendingSiteScroll = useRef(false);
   const [expansionProgress] = useState(() => new Animated.Value(0));
+  const [siteFiltersVertical, setSiteFiltersVertical] = useState(false);
   const [siteNavigationOpen, setSiteNavigationOpen] = useState(false);
   const [screenSize, setScreenSize] = useState({ width: 0, height: 0 });
   const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
@@ -163,6 +167,23 @@ export default function CenterScreen() {
     (count, currentSite) => count + (currentSite.active ? 1 : 0),
     0,
   );
+  const selectSiteAndScroll = (selectSite: () => void) => {
+    pendingSiteScroll.current = true;
+    selectSite();
+  };
+  const selectSiteFromMap = (selectSite: () => void) => {
+    pendingSiteScroll.current = false;
+    selectSite();
+  };
+  const siteFilterOptions = [
+    { id: 'all', label: 'Todos', selected: site === null, onPress: showAllSites },
+    ...sites.map((item) => ({
+      id: String(item.id),
+      label: item.name,
+      selected: site?.id === item.id,
+      onPress: () => selectSiteAndScroll(() => selectSiteFromList(item.id)),
+    })),
+  ];
 
   const handleSiteLongPress = (siteId: number) => {
     const selectedSite = visibleMapSites.find((item) => item.id === siteId);
@@ -286,6 +307,7 @@ export default function CenterScreen() {
         }}
       >
       <ScrollView
+        ref={scrollViewRef}
         contentContainerStyle={styles.content}
         onScroll={(event) => {
           scrollOffsetY.current = event.nativeEvent.contentOffset.y;
@@ -308,49 +330,92 @@ export default function CenterScreen() {
                 : `${activeSiteCount} ${activeSiteCount === 1 ? 'activo' : 'activos'}`}
             </Text>
           </View>
+          <SignOutMenu />
         </View>
 
         <ErrorBanner message={error} />
 
-        <Text style={[styles.sectionTitle, styles.sectionHeading]}>
-          Mapa de centros de cultivo
-        </Text>
-
         {/* Selector rápido para elegir un centro o volver a la vista general. */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.siteFilters}
-        >
+        <View style={styles.siteFilterHeader}>
+          <Text style={styles.siteFilterHeading}>Seleccionar centro</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ selected: site === null }}
-            style={[styles.filter, site === null && styles.filterActive]}
-            onPress={showAllSites}
+            accessibilityLabel={
+              siteFiltersVertical
+                ? 'Mostrar centros en una fila'
+                : 'Mostrar centros en una lista vertical'
+            }
+            accessibilityState={{ expanded: siteFiltersVertical }}
+            onPress={() => setSiteFiltersVertical((current) => !current)}
+            style={[styles.filter, styles.siteFilterLayoutToggle]}
           >
-            <Text style={[styles.filterText, site === null && styles.filterTextActive]}>
-              Todos
+            <Text style={styles.siteFilterLayoutToggleText}>
+              {siteFiltersVertical ? 'Ver en fila' : 'Ver en vertical'}
             </Text>
           </Pressable>
-          {sites.map((item) => (
+        </View>
+        {siteFiltersVertical ? (
+          <View style={styles.siteFiltersVertical}>
+            {siteFilterOptions.map((option) => (
+              <Pressable
+                key={option.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: option.selected }}
+                style={[
+                  styles.filter,
+                  option.selected && styles.filterActive,
+                ]}
+                onPress={option.onPress}
+              >
+                <Text
+                  style={[
+                    styles.filterText,
+                    option.selected && styles.filterTextActive,
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.siteFilters}
+          >
+            {siteFilterOptions.map((option) => (
             <Pressable
-              key={item.id}
+              key={option.id}
               accessibilityRole="button"
-              accessibilityState={{ selected: site?.id === item.id }}
-              style={[styles.filter, site?.id === item.id && styles.filterActive]}
-              onPress={() => selectSiteFromList(item.id)}
+              accessibilityState={{ selected: option.selected }}
+              style={[styles.filter, option.selected && styles.filterActive]}
+              onPress={option.onPress}
             >
               <Text
                 style={[
                   styles.filterText,
-                  site?.id === item.id && styles.filterTextActive,
+                  option.selected && styles.filterTextActive,
                 ]}
               >
-                {item.name}
+                {option.label}
               </Text>
             </Pressable>
-          ))}
-        </ScrollView>
+            ))}
+          </ScrollView>
+        )}
+
+        <SiteStatusFilters
+          sites={mapSites}
+          selected={statusFilter}
+          onSelect={toggleStatusFilter}
+        />
+        <Text style={[styles.sectionTitle, styles.sectionHeading]}>
+          Mapa de centros de cultivo
+        </Text>
+        <Text style={styles.mapHint}>
+          Mantén presionado un centro para ver sus sensores.
+        </Text>
 
         {/* Mapa satelital con marcadores de color según el estado de cada centro. */}
         <View
@@ -402,7 +467,10 @@ export default function CenterScreen() {
                     onPress={
                       markerDisplayPositions[item.id]?.hittable
                         ? undefined
-                        : () => handleMapMarkerPress(item.id)
+                        : () =>
+                            selectSiteFromMap(() =>
+                              handleMapMarkerPress(item.id),
+                            )
                     }
                   />
                 );
@@ -433,7 +501,11 @@ export default function CenterScreen() {
                             key={direction}
                             direction={direction}
                             disabled={!directionalSites[direction] || loading}
-                            onPress={() => navigateSiteDirection(direction)}
+                            onPress={() =>
+                              selectSiteFromMap(() =>
+                                navigateSiteDirection(direction),
+                              )
+                            }
                           />
                         ) : (
                           <View
@@ -479,7 +551,11 @@ export default function CenterScreen() {
                       styles.mapMarkerHitTarget,
                       { left: position.left, top: position.top },
                     ]}
-                    onPress={() => handleMapMarkerPress(item.id)}
+                    onPress={() =>
+                      selectSiteFromMap(() =>
+                        handleMapMarkerPress(item.id),
+                      )
+                    }
                     onHoldStart={() => setHoldingSiteId(item.id)}
                     onHoldCancel={() =>
                       setHoldingSiteId((currentId) =>
@@ -492,19 +568,26 @@ export default function CenterScreen() {
               })}
             </View>
           )}
+          {site && initialRegion && Platform.OS !== 'web' && (
+            <View
+              pointerEvents="none"
+              style={styles.selectedSiteMapCard}
+            >
+              <Text style={styles.selectedSiteMapName} numberOfLines={1}>
+                {site.name}
+              </Text>
+              {site.area ? (
+                <Text style={styles.selectedSiteMapArea} numberOfLines={1}>
+                  {site.area}
+                </Text>
+              ) : null}
+            </View>
+          )}
         </View>
         <ErrorBanner message={markerPositionError} />
-        <Text style={styles.mapHint}>
-          Mantén presionado un centro durante 2 segundos para ver sus sensores.
-        </Text>
         {statusFilter !== null && visibleMapSites.length === 0 && (
           <Text style={styles.emptyFilterMessage}>No hay centros con este estado.</Text>
         )}
-        <SiteStatusFilters
-          sites={mapSites}
-          selected={statusFilter}
-          onSelect={toggleStatusFilter}
-        />
         {invalidCoordinateCount > 0 && (
           <Text style={styles.coordinatesWarning}>
             {invalidCoordinateCount} centro(s) no se muestran porque sus coordenadas
@@ -517,14 +600,22 @@ export default function CenterScreen() {
         ) : site ? (
           <>
             {/* Resumen del centro y conteos de estado de sus sensores. */}
-            <View style={styles.siteHeader}>
+            <View
+              style={styles.siteHeader}
+              onLayout={(event) => {
+                if (!pendingSiteScroll.current) return;
+                pendingSiteScroll.current = false;
+                const y = Math.max(0, event.nativeEvent.layout.y - 12);
+                requestAnimationFrame(() =>
+                  scrollViewRef.current?.scrollTo({ y, animated: true }),
+                );
+              }}
+            >
               <View style={styles.siteTitleGroup}>
                 <Text style={styles.siteName}>{site.name}</Text>
                 <Text style={styles.siteArea}>{site.area}</Text>
               </View>
               <View style={styles.liveBadge}>
-                <View style={styles.liveDot} />
-                <Text style={styles.liveText}>Centro</Text>
               </View>
             </View>
 
