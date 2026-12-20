@@ -65,14 +65,25 @@ export default function SensorScreen() {
       setError('Escribe un nombre para el sensor.');
       return null;
     }
-    const depthValue = Number(depth);
-    const minValue = Number(oxygenMin);
-    const maxValue = Number(oxygenMax);
-    if (!Number.isFinite(depthValue) || depthValue < 0) {
-      setError('La profundidad no es válida.');
+    const parseDecimalField = (value: string): number | null => {
+      const normalizedValue = value.trim().replace(',', '.');
+      if (normalizedValue === '') return null;
+      const parsedValue = Number(normalizedValue);
+      return Number.isFinite(parsedValue) ? parsedValue : null;
+    };
+
+    const depthValue = parseDecimalField(depth);
+    if (depthValue === null || depthValue < 0) {
+      setError('La profundidad debe ser un número válido mayor o igual a 0 (usa coma o punto para los decimales).');
       return null;
     }
-    if (!Number.isFinite(minValue) || !Number.isFinite(maxValue) || minValue >= maxValue) {
+    const minValue = parseDecimalField(oxygenMin);
+    const maxValue = parseDecimalField(oxygenMax);
+    if (minValue === null || maxValue === null) {
+      setError('El mínimo y el máximo de oxígeno deben ser números válidos (usa coma o punto para los decimales).');
+      return null;
+    }
+    if (minValue >= maxValue) {
       setError('El rango de oxígeno debe tener un mínimo menor que el máximo.');
       return null;
     }

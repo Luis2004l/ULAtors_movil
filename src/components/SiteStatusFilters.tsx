@@ -17,6 +17,12 @@ export function getSensorStatus(
   return sensor.status === 'ok' ? 'ok' : 'out_of_range';
 }
 
+export function getSensorStatusColor(
+  sensor: Pick<SiteSensor, 'transmitting' | 'status'>,
+) {
+  return SITE_STATUS_COLORS[getSensorStatus(sensor)];
+}
+
 // Etiquetas y colores normal/activo de cada filtro de centro.
 const SITE_STATUS_FILTERS: {
   value: SiteStatusFilter;

@@ -158,6 +158,13 @@ export function CenterMapMarker({
     extrapolate: 'clamp',
   });
   const markerColor = getSiteMarkerColor(site);
+  const [tracksViewChanges, setTracksViewChanges] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTracksViewChanges(false);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const animation = holding
@@ -180,7 +187,7 @@ export function CenterMapMarker({
   return (
     <Marker
       coordinate={{ latitude: site.latitude, longitude: site.longitude }}
-      tracksViewChanges
+      tracksViewChanges={tracksViewChanges}
       anchor={{ x: 0.5, y: MARKER_ANCHOR_OFFSET / MARKER_HITBOX_SIZE }}
       onPress={onPress}
     >

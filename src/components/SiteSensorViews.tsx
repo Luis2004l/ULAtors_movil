@@ -1,7 +1,10 @@
 import type { Sensor } from '@/api/sensors';
+import { getSensorStatusColor } from '@/components/SiteStatusFilters';
+import { getSensorStatusInfo, SENSOR_STATUS } from '@/constants/sensorStatus';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
+  Animated,
   Image,
   Modal,
   Pressable,
@@ -9,13 +12,6 @@ import {
   Text,
   View,
 } from 'react-native';
-
-const SENSOR_STATUS: Record<Sensor['status'] | 'disconnected', [string, string, string]> = {
-  ok: ['En línea', '#DCFCE7', '#15803D'],
-  out_of_range: ['Fuera de rango', '#FEF3C7', '#B45309'],
-  no_data: ['Sin datos', '#FCE7EF', '#BE185D'],
-  disconnected: ['Desconectado', '#FEE2E2', '#B91C1C'],
-};
 
 function getPositionLabel(sensor: Sensor) {
   return sensor.position === 'ponton' ? 'Pontón' : 'Jaula';
@@ -74,9 +70,7 @@ export function SensorPositionDiagram({
                   labelHeight / 2,
               ),
             );
-            const status = SENSOR_STATUS[
-              sensor.transmitting ? sensor.status : 'disconnected'
-            ];
+            const statusColor = getSensorStatusColor(sensor);
 
             return (
               <Fragment key={sensor.id}>
@@ -85,18 +79,18 @@ export function SensorPositionDiagram({
                   accessibilityLabel={`Ver información de ${sensor.sensor_name || `sensor ${sensor.id}`}`}
                   accessibilityHint="Abre los datos del sensor"
                   onPress={() => onSensorPress(sensor)}
-                  style={[styles.diagramSensorHit, { left: x, top: y }]}
+                  style={({ pressed }) => [
+                    styles.diagramSensorHit,
+                    { left: x, top: y },
+                    pressed && styles.diagramSensorPressed,
+                  ]}
                 >
                   <View
                     style={[
                       styles.diagramSensor,
-                      { backgroundColor: status[1], borderColor: status[2] },
+                      { backgroundColor: statusColor },
                     ]}
-                  >
-                    <Text style={[styles.diagramSensorNumber, { color: status[2] }]}>
-                      {index + 1}
-                    </Text>
-                  </View>
+                  />
                 </Pressable>
                 <View
                   pointerEvents="none"
@@ -142,10 +136,8 @@ export function SensorPositionDiagram({
   );
 }
 
-export function SensorCard({ sensor, index }: { sensor: Sensor; index: number }) {
-  const status = SENSOR_STATUS[
-    sensor.transmitting ? sensor.status : 'disconnected'
-  ];
+export function SensorCard({ sensor }: { sensor: Sensor }) {
+  const status = getSensorStatusInfo(sensor);
 
   return (
     <View style={styles.sensorCard}>
@@ -155,7 +147,7 @@ export function SensorCard({ sensor, index }: { sensor: Sensor; index: number })
             {sensor.sensor_name || `Sensor ${sensor.id}`}
           </Text>
           <Text style={styles.sensorId}>
-            Sensor {index + 1} · ID: {sensor.id}
+            ID: {sensor.id}
           </Text>
         </View>
         <View style={[styles.statusBadge, { backgroundColor: status[1] }]}>
@@ -182,9 +174,7 @@ export function SensorInfoModal({
   sensor: Sensor | null;
   onClose: () => void;
 }) {
-  const status = sensor
-    ? SENSOR_STATUS[sensor.transmitting ? sensor.status : 'disconnected']
-    : SENSOR_STATUS.disconnected;
+  const status = sensor ? getSensorStatusInfo(sensor) : SENSOR_STATUS.disconnected;
 
   return (
     <Modal
@@ -207,7 +197,6 @@ export function SensorInfoModal({
                 <Text style={styles.sensorModalTitle}>
                   {sensor.sensor_name || `Sensor ${sensor.id}`}
                 </Text>
-                <Text style={styles.sensorId}>ID: {sensor.id}</Text>
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -228,35 +217,29 @@ export function SensorInfoModal({
 
             <View style={styles.sensorInfoRows}>
               <View style={styles.sensorInfoRow}>
-                <Text style={styles.sensorInfoLabel}>Nombre del sensor</Text>
+                <Text style={styles.sensorInfoLabel}>Nombre del sensor:</Text>
                 <Text style={styles.sensorInfoValue}>
                   {sensor.sensor_name || `Sensor ${sensor.id}`}
                 </Text>
               </View>
               <View style={styles.sensorInfoRow}>
-                <Text style={styles.sensorInfoLabel}>Ubicación</Text>
+                <Text style={styles.sensorInfoLabel}>Ubicación:</Text>
                 <Text style={styles.sensorInfoValue}>
                   {getPositionLabel(sensor)}
                 </Text>
               </View>
               <View style={styles.sensorInfoRow}>
-                <Text style={styles.sensorInfoLabel}>Profundidad</Text>
+                <Text style={styles.sensorInfoLabel}>Profundidad:</Text>
                 <Text style={styles.sensorInfoValue}>{sensor.depth} m</Text>
               </View>
               <View style={styles.sensorInfoRow}>
-                <Text style={styles.sensorInfoLabel}>Medición</Text>
-                <Text style={styles.sensorInfoValue}>
-                  {sensor.medition || 'No especificada'}
-                </Text>
-              </View>
-              <View style={styles.sensorInfoRow}>
-                <Text style={styles.sensorInfoLabel}>Rango de oxígeno</Text>
+                <Text style={styles.sensorInfoLabel}>Rango de oxígeno:</Text>
                 <Text style={styles.sensorInfoValue}>
                   {sensor.oxygen_min} - {sensor.oxygen_max}
                 </Text>
               </View>
               <View style={styles.sensorInfoRow}>
-                <Text style={styles.sensorInfoLabel}>Transmisión</Text>
+                <Text style={styles.sensorInfoLabel}>Transmisión:</Text>
                 <Text style={styles.sensorInfoValue}>
                   {sensor.transmitting ? 'Activa' : 'Inactiva'}
                 </Text>
@@ -266,6 +249,96 @@ export function SensorInfoModal({
         )}
       </View>
     </Modal>
+  );
+}
+
+export function SensorDetailCard({ sensor }: { sensor: Sensor }) {
+  const status = sensor ? getSensorStatusInfo(sensor) : SENSOR_STATUS.disconnected;
+
+  return (
+    <View style={styles.sensorDetailCard}>
+      <View style={styles.sensorDetailHeader}>
+        <Text style={styles.sensorDetailName}>
+          {sensor.sensor_name || `Sensor ${sensor.id}`}
+        </Text>
+        <View style={[styles.statusBadge, { backgroundColor: status[1] }]}>
+          <View style={[styles.statusDot, { backgroundColor: status[2] }]} />
+          <Text style={[styles.statusTextCompact, { color: status[2] }]}>
+            {status[0]}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.sensorDetailRow}>
+        <Text style={styles.sensorDetailLabel}>Ubicación</Text>
+        <Text style={styles.sensorDetailValue}>{getPositionLabel(sensor)}</Text>
+      </View>
+      <View style={styles.sensorDetailRow}>
+        <Text style={styles.sensorDetailLabel}>Profundidad</Text>
+        <Text style={styles.sensorDetailValue}>{sensor.depth} m</Text>
+      </View>
+      <View style={styles.sensorDetailRow}>
+        <Text style={styles.sensorDetailLabel}>Rango de oxígeno</Text>
+        <Text style={styles.sensorDetailValue}>{sensor.oxygen_min} - {sensor.oxygen_max}</Text>
+      </View>
+      <View style={styles.sensorDetailRow}>
+        <Text style={styles.sensorDetailLabel}>Transmisión</Text>
+        <Text style={styles.sensorDetailValue}>{sensor.transmitting ? 'Activa' : 'Inactiva'}</Text>
+      </View>
+    </View>
+  );
+}
+
+export function SensorGroupAccordion({
+  sensors,
+}: {
+  sensors: Sensor[];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const accordionAnim = useMemo(() => new Animated.Value(0), []);
+
+  useEffect(() => {
+    Animated.timing(accordionAnim, {
+      toValue: expanded ? 1 : 0,
+      duration: 250,
+      useNativeDriver: true,
+    }).start();
+  }, [expanded, accordionAnim]);
+
+  return (
+    <View style={styles.sensorGroupAccordionContainer}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={expanded ? 'Ocultar sensores' : 'Mostrar sensores'}
+        onPress={() => setExpanded(!expanded)}
+        style={styles.sensorGroupAccordionHeader}
+      >
+        <View style={styles.sensorGroupAccordionHeaderRow}>
+          <Text style={styles.sensorGroupAccordionTitle}>Ver todos los sensores</Text>
+          <Text style={styles.sensorGroupAccordionCount}>
+            {sensors.length}
+          </Text>
+        </View>
+        <Ionicons
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color="#1672CE"
+        />
+      </Pressable>
+      <Animated.View
+        style={[
+          styles.sensorGroupAccordionBody,
+          { opacity: accordionAnim },
+        ]}
+      >
+        {expanded && (
+          <>
+            {sensors.map((sensor) => (
+              <SensorDetailCard key={sensor.id} sensor={sensor} />
+            ))}
+          </>
+        )}
+      </Animated.View>
+    </View>
   );
 }
 
@@ -295,16 +368,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 2,
   },
+  diagramSensorPressed: { opacity: 0.82, transform: [{ scale: 0.9 }] },
   diagramSensor: {
     width: 34,
     height: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
     borderRadius: 17,
     zIndex: 1,
+    shadowColor: '#263442',
+    shadowOpacity: 0.28,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
-  diagramSensorNumber: { fontSize: 12, fontWeight: '700' },
   diagramSensorName: {
     position: 'absolute',
     height: 22,
@@ -424,4 +503,25 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   detailValue: { color: '#171B20', fontSize: 16, fontWeight: '600', marginLeft: 8 },
+  sensorDetailCard: { borderWidth: 1, borderColor: '#E1E6EC', borderRadius: 12, backgroundColor: '#FFFFFF', padding: 12, marginBottom: 8 },
+  sensorDetailHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  sensorDetailName: { color: '#34383D', fontSize: 15, fontWeight: '700', flex: 1 },
+  sensorDetailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },
+  sensorDetailLabel: { color: '#69727C', fontSize: 13 },
+  sensorDetailValue: { color: '#171B20', fontSize: 13, fontWeight: '600' },
+  statusTextCompact: { fontSize: 10, fontWeight: '600' },
+  sensorAccordionContainer: { borderWidth: 1, borderColor: '#E1E6EC', borderRadius: 12, backgroundColor: '#FFFFFF', marginBottom: 8, overflow: 'hidden' },
+  sensorAccordionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, backgroundColor: '#F5F9FD' },
+  sensorAccordionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
+  sensorAccordionTitle: { color: '#34383D', fontSize: 15, fontWeight: '700' },
+  sensorAccordionBody: { padding: 12 },
+  sensorInfoRowCompact: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#F0F3F7' },
+  sensorInfoLabelCompact: { color: '#69727C', fontSize: 13 },
+  sensorInfoValueCompact: { color: '#171B20', fontSize: 13, fontWeight: '600' },
+  sensorGroupAccordionContainer: { borderWidth: 1, borderColor: '#E1E6EC', borderRadius: 12, backgroundColor: '#FFFFFF', marginBottom: 12, overflow: 'hidden' },
+  sensorGroupAccordionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, backgroundColor: '#F5F9FD' },
+  sensorGroupAccordionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
+  sensorGroupAccordionTitle: { color: '#34383D', fontSize: 16, fontWeight: '700' },
+  sensorGroupAccordionCount: { color: '#69727C', fontSize: 13 },
+  sensorGroupAccordionBody: { padding: 8 },
 });

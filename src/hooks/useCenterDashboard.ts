@@ -4,31 +4,16 @@ import { getSite, getSites, type Site } from '@/api/sites';
 import { errorMessage } from '@/components/ErrorBanner';
 import {
   filterSitesByStatus,
-  getSensorStatus,
   getSiteStatus,
   type SiteStatusFilter,
 } from '@/components/SiteStatusFilters';
+import {
+  getBoundsRegion,
+  getSiteMapBounds,
+  hasValidCoordinates,
+} from '@/hooks/mapUtils';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import MapView, { type Region } from 'react-native-maps';
-
-const SOUTH_AMERICA_BOUNDS = {
-  north: 15,
-  south: -60,
-  west: -90,
-  east: -25,
-};
-const SITE_BOUNDS_PADDING_RATIO = 2.0;
-const MIN_SITE_BOUNDS_PADDING = 1.0;
-
-interface MapBounds {
-  north: number;
-  south: number;
-  east: number;
-  west: number;
-}
-
-type SiteDirection = 'up' | 'down' | 'left' | 'right';
-type DirectionalSites = Record<SiteDirection, Site | null>;
 
 async function getAllSites() {
   const pageSize = 100;
@@ -44,100 +29,6 @@ async function getAllSites() {
   }
 
   return allSites;
-}
-
-function getSiteMapBounds(sites: Site[]): MapBounds | null {
-  if (!sites.length) return null;
-
-  const coordinates = sites.reduce(
-    (bounds, site) => ({
-      north: Math.max(bounds.north, site.latitude),
-      south: Math.min(bounds.south, site.latitude),
-      east: Math.max(bounds.east, site.longitude),
-      west: Math.min(bounds.west, site.longitude),
-    }),
-    {
-      north: -Infinity,
-      south: Infinity,
-      east: -Infinity,
-      west: Infinity,
-    },
-  );
-  const latitudePadding = Math.max(
-    (coordinates.north - coordinates.south) * SITE_BOUNDS_PADDING_RATIO,
-    MIN_SITE_BOUNDS_PADDING,
-  );
-  const longitudePadding = Math.max(
-    (coordinates.east - coordinates.west) * SITE_BOUNDS_PADDING_RATIO,
-    MIN_SITE_BOUNDS_PADDING,
-  );
-
-  const bounds = {
-    north: Math.min(SOUTH_AMERICA_BOUNDS.north, coordinates.north + latitudePadding),
-    south: Math.max(SOUTH_AMERICA_BOUNDS.south, coordinates.south - latitudePadding),
-    east: Math.min(SOUTH_AMERICA_BOUNDS.east, coordinates.east + longitudePadding),
-    west: Math.max(SOUTH_AMERICA_BOUNDS.west, coordinates.west - longitudePadding),
-  };
-
-  return bounds.north > bounds.south && bounds.east > bounds.west
-    ? bounds
-    : SOUTH_AMERICA_BOUNDS;
-}
-
-function getBoundsRegion(bounds: MapBounds): Region {
-  return {
-    latitude: (bounds.north + bounds.south) / 2,
-    longitude: (bounds.east + bounds.west) / 2,
-    latitudeDelta: bounds.north - bounds.south,
-    longitudeDelta: bounds.east - bounds.west,
-  };
-}
-
-// Descarta centros con coordenadas inválidas antes de calcular o dibujar el mapa.
-function hasValidCoordinates(site: Site) {
-  return Number.isFinite(site.latitude) && site.latitude >= -90 && site.latitude <= 90 &&
-    Number.isFinite(site.longitude) && site.longitude >= -180 && site.longitude <= 180;
-}
-
-function getDirectionalSites(site: Site | null, candidates: Site[]): DirectionalSites {
-  const directionalSites: DirectionalSites = {
-    up: null,
-    down: null,
-    left: null,
-    right: null,
-  };
-  if (!site || !hasValidCoordinates(site)) return directionalSites;
-
-  const distances: Record<SiteDirection, number> = {
-    up: Infinity,
-    down: Infinity,
-    left: Infinity,
-    right: Infinity,
-  };
-
-  candidates.forEach((candidate) => {
-    if (candidate.id === site.id) return;
-
-    const east = (candidate.longitude - site.longitude) *
-      Math.cos(((site.latitude + candidate.latitude) / 2) * Math.PI / 180);
-    const north = candidate.latitude - site.latitude;
-    const distance = east ** 2 + north ** 2;
-    const directions: [SiteDirection, boolean][] = [
-      ['up', north > 0 && north >= Math.abs(east)],
-      ['down', north < 0 && -north >= Math.abs(east)],
-      ['left', east < 0 && -east >= Math.abs(north)],
-      ['right', east > 0 && east >= Math.abs(north)],
-    ];
-
-    directions.forEach(([direction, isInDirection]) => {
-      if (isInDirection && distance < distances[direction]) {
-        distances[direction] = distance;
-        directionalSites[direction] = candidate;
-      }
-    });
-  });
-
-  return directionalSites;
 }
 
 // Traduce errores de API a mensajes visibles y conserva un texto local de respaldo.
@@ -160,10 +51,6 @@ export default function useCenterDashboard(
   const visibleMapSites = useMemo(
     () => filterSitesByStatus(mapSites, statusFilter),
     [mapSites, statusFilter],
-  );
-  const directionalSites = useMemo(
-    () => getDirectionalSites(site, visibleMapSites),
-    [site, visibleMapSites],
   );
   const siteMapBounds = useMemo(() => getSiteMapBounds(mapSites), [mapSites]);
   const initialRegion = siteMapBounds ? getBoundsRegion(siteMapBounds) : null;
@@ -284,11 +171,6 @@ export default function useCenterDashboard(
     void selectSite(siteId);
   };
 
-  const navigateSiteDirection = (direction: SiteDirection) => {
-    const destination = directionalSites[direction];
-    if (destination) void selectSite(destination.id);
-  };
-
   // Aplica el filtro agregado de centros y quita una selección que ya no coincide.
   const toggleStatusFilter = (status: SiteStatusFilter) => {
     const next = statusFilter === status ? null : status;
@@ -314,22 +196,12 @@ export default function useCenterDashboard(
     if (initialRegion) mapRef.current?.animateToRegion(initialRegion, 500);
   };
 
-  const sensors = site?.sensors ?? [];
-  const sensorCounts = sensors.reduce(
-    (counts, sensor) => {
-      counts[getSensorStatus(sensor)] += 1;
-      return counts;
-    },
-    { ok: 0, out_of_range: 0, disconnected: 0 },
-  );
-
   // Expone datos ya preparados y acciones para que la pantalla solo renderice la UI.
   return {
     sites, site, statusFilter, loading, error, mapSites, visibleMapSites,
-    directionalSites, invalidCoordinateCount: sites.length - mapSites.length, initialRegion,
-    sensorCount: sensors.length, sensorCounts,
+    invalidCoordinateCount: sites.length - mapSites.length, initialRegion,
     handleMapRegionChangeComplete,
-    selectSite, selectSiteFromList, handleMapMarkerPress, navigateSiteDirection,
+    selectSite, selectSiteFromList, handleMapMarkerPress,
     toggleStatusFilter, clearSiteSelection, showAllSites,
   };
 }

@@ -14,8 +14,12 @@ import {
   SiteStatusFilters,
 } from '@/components/SiteStatusFilters';
 import useCenterDashboard from '@/hooks/useCenterDashboard';
-import { Ionicons } from '@react-native-vector-icons/ionicons';
+import {
+  isPointForCoordinateUnsupported,
+  projectSitePosition,
+} from '@/hooks/mapUtils';
 import { router } from 'expo-router';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
@@ -25,31 +29,11 @@ import {
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import MapView, { type Region } from 'react-native-maps';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
-const SENSOR_SUMMARIES = [
-  { key: 'total', label: 'Total' },
-  { key: 'disconnected', label: 'Desconectados', numberStyle: styles.disconnectedNumber },
-  { key: 'out_of_range', label: 'Fuera de rango', numberStyle: styles.alertNumber },
-  { key: 'ok', label: 'En línea', numberStyle: styles.onlineNumber },
-] as const;
-const MAX_MERCATOR_LATITUDE = 85.05112878;
-
-const DIRECTION_BUTTONS = {
-  up: { label: 'Centro al norte', icon: 'chevron-up' },
-  left: { label: 'Centro al oeste', icon: 'chevron-back' },
-  right: { label: 'Centro al este', icon: 'chevron-forward' },
-  down: { label: 'Centro al sur', icon: 'chevron-down' },
-} as const;
-type SiteDirection = keyof typeof DIRECTION_BUTTONS;
-const MAP_NAVIGATION_ROWS: (SiteDirection | null)[][] = [
-  [null, 'up', null],
-  ['left', null, 'right'],
-  [null, 'down', null],
-];
 
 interface SiteExpansion {
   site: Site;
@@ -58,68 +42,43 @@ interface SiteExpansion {
   diameter: number;
 }
 
-function mercatorY(latitude: number) {
-  const clampedLatitude = Math.max(
-    -MAX_MERCATOR_LATITUDE,
-    Math.min(MAX_MERCATOR_LATITUDE, latitude),
-  );
-  const radians = (clampedLatitude * Math.PI) / 180;
-  return Math.log(Math.tan(Math.PI / 4 + radians / 2));
-}
-
-function projectSitePosition(
-  site: Site,
-  region: Region,
-  width: number,
-  height: number,
-) {
-  const west = region.longitude - region.longitudeDelta / 2;
-  const north = region.latitude + region.latitudeDelta / 2;
-  const south = region.latitude - region.latitudeDelta / 2;
-  const x = ((site.longitude - west) / region.longitudeDelta) * width;
-  const y =
-    ((mercatorY(north) - mercatorY(site.latitude)) /
-      (mercatorY(north) - mercatorY(south))) *
-    height;
-
-  return { x, y };
-}
-
-function isPointForCoordinateUnsupported(error: unknown) {
-  const message =
-    typeof error === 'string'
-      ? error
-      : error instanceof Error
-        ? error.message
-        : '';
-  return message.includes('pointForCoordinate not supported on this platform');
-}
-
-function MapDirectionButton({
-  direction,
-  disabled,
-  onPress,
+function MapMarkerHitTargetsOverlay({
+  visibleMapSites,
+  markerDisplayPositions,
+  onSitePress,
+  onHoldStart,
+  onHoldCancel,
+  onLongPress,
 }: {
-  direction: SiteDirection;
-  disabled: boolean;
-  onPress: () => void;
+  visibleMapSites: Site[];
+  markerDisplayPositions: Record<number, MarkerDisplayPosition>;
+  onSitePress: (siteId: number) => void;
+  onHoldStart: (siteId: number) => void;
+  onHoldCancel: (siteId: number) => void;
+  onLongPress: (siteId: number) => void;
 }) {
-  const { label, icon } = DIRECTION_BUTTONS[direction];
-
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      style={[
-        styles.mapNavigationButton,
-        disabled && styles.mapNavigationButtonDisabled,
-      ]}
-      onPress={onPress}
-    >
-      <Ionicons name={icon} size={21} color="#1672CE" />
-    </Pressable>
+    <View pointerEvents="box-none" style={styles.mapMarkerHitOverlay}>
+      {visibleMapSites.map((item) => {
+        const position = markerDisplayPositions[item.id];
+        if (!position?.hittable) return null;
+
+        return (
+          <MarkerHitTarget
+            key={item.id}
+            site={item}
+            style={[
+              styles.mapMarkerHitTarget,
+              { left: position.left, top: position.top },
+            ]}
+            onPress={() => onSitePress(item.id)}
+            onHoldStart={() => onHoldStart(item.id)}
+            onHoldCancel={() => onHoldCancel(item.id)}
+            onLongPress={() => onLongPress(item.id)}
+          />
+        );
+      })}
+    </View>
   );
 }
 
@@ -129,8 +88,6 @@ export default function CenterScreen() {
   const scrollOffsetY = useRef(0);
   const pendingSiteScroll = useRef(false);
   const [expansionProgress] = useState(() => new Animated.Value(0));
-  const [siteFiltersVertical, setSiteFiltersVertical] = useState(false);
-  const [siteNavigationOpen, setSiteNavigationOpen] = useState(false);
   const [screenSize, setScreenSize] = useState({ width: 0, height: 0 });
   const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
   const [mapLayout, setMapLayout] = useState({ x: 0, y: 0 });
@@ -150,13 +107,9 @@ export default function CenterScreen() {
     error,
     mapSites,
     visibleMapSites,
-    directionalSites,
     invalidCoordinateCount,
     initialRegion,
-    sensorCount,
-    sensorCounts,
     selectSiteFromList,
-    navigateSiteDirection,
     handleMapMarkerPress,
     handleMapRegionChangeComplete,
     toggleStatusFilter,
@@ -175,6 +128,7 @@ export default function CenterScreen() {
     pendingSiteScroll.current = false;
     selectSite();
   };
+  const [searchQuery, setSearchQuery] = useState('');
   const siteFilterOptions = [
     { id: 'all', label: 'Todos', selected: site === null, onPress: showAllSites },
     ...sites.map((item) => ({
@@ -184,6 +138,12 @@ export default function CenterScreen() {
       onPress: () => selectSiteAndScroll(() => selectSiteFromList(item.id)),
     })),
   ];
+  const filteredSiteOptions = siteFilterOptions.filter((option) =>
+    option.label.toLowerCase().includes(searchQuery.toLowerCase()),
+  );
+  const filteredMapSites = site
+    ? visibleMapSites.filter((item) => item.id === site.id)
+    : visibleMapSites;
 
   const handleSiteLongPress = (siteId: number) => {
     const selectedSite = visibleMapSites.find((item) => item.id === siteId);
@@ -338,53 +298,33 @@ export default function CenterScreen() {
         {/* Selector rápido para elegir un centro o volver a la vista general. */}
         <View style={styles.siteFilterHeader}>
           <Text style={styles.siteFilterHeading}>Seleccionar centro</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              siteFiltersVertical
-                ? 'Mostrar centros en una fila'
-                : 'Mostrar centros en una lista vertical'
-            }
-            accessibilityState={{ expanded: siteFiltersVertical }}
-            onPress={() => setSiteFiltersVertical((current) => !current)}
-            style={[styles.filter, styles.siteFilterLayoutToggle]}
-          >
-            <Text style={styles.siteFilterLayoutToggleText}>
-              {siteFiltersVertical ? 'Ver en fila' : 'Ver en vertical'}
-            </Text>
-          </Pressable>
         </View>
-        {siteFiltersVertical ? (
-          <View style={styles.siteFiltersVertical}>
-            {siteFilterOptions.map((option) => (
-              <Pressable
-                key={option.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: option.selected }}
-                style={[
-                  styles.filter,
-                  option.selected && styles.filterActive,
-                ]}
-                onPress={option.onPress}
-              >
-                <Text
-                  style={[
-                    styles.filterText,
-                    option.selected && styles.filterTextActive,
-                  ]}
-                >
-                  {option.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.siteFilters}
-          >
-            {siteFilterOptions.map((option) => (
+        <View style={styles.searchContainer}>
+          <Ionicons name="search" size={20} color="#69727C" />
+          <TextInput
+            placeholder="Buscar centros"
+            placeholderTextColor="#9AA5B1"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            style={styles.searchInput}
+          />
+          {searchQuery.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Limpiar búsqueda"
+              onPress={() => setSearchQuery('')}
+              style={styles.searchClearButton}
+            >
+              <Text style={styles.searchClearText}>×</Text>
+            </Pressable>
+          )}
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.siteFilters}
+        >
+          {filteredSiteOptions.map((option) => (
             <Pressable
               key={option.id}
               accessibilityRole="button"
@@ -401,9 +341,8 @@ export default function CenterScreen() {
                 {option.label}
               </Text>
             </Pressable>
-            ))}
-          </ScrollView>
-        )}
+          ))}
+        </ScrollView>
 
         <SiteStatusFilters
           sites={mapSites}
@@ -490,83 +429,20 @@ export default function CenterScreen() {
             </View>
           )}
           {Platform.OS !== 'web' && initialRegion && (
-            <View pointerEvents="box-none" style={styles.mapControls}>
-              {siteNavigationOpen && (
-                <View style={styles.mapNavigationPad}>
-                  {MAP_NAVIGATION_ROWS.map((row, rowIndex) => (
-                    <View key={rowIndex} style={styles.mapNavigationRow}>
-                      {row.map((direction, columnIndex) =>
-                        direction ? (
-                          <MapDirectionButton
-                            key={direction}
-                            direction={direction}
-                            disabled={!directionalSites[direction] || loading}
-                            onPress={() =>
-                              selectSiteFromMap(() =>
-                                navigateSiteDirection(direction),
-                              )
-                            }
-                          />
-                        ) : (
-                          <View
-                            key={`spacer-${columnIndex}`}
-                            style={styles.mapNavigationSpacer}
-                          />
-                        ),
-                      )}
-                    </View>
-                  ))}
-                </View>
-              )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  siteNavigationOpen
-                    ? 'Ocultar navegación de centros'
-                    : 'Mostrar navegación de centros'
-                }
-                accessibilityState={{ expanded: siteNavigationOpen }}
-                onPress={() => setSiteNavigationOpen((isOpen) => !isOpen)}
-                style={styles.mapNavigationToggle}
-              >
-                <Ionicons
-                  name={siteNavigationOpen ? 'close' : 'swap-horizontal'}
-                  size={22}
-                  color="#FFFFFF"
-                />
-              </Pressable>
-            </View>
-          )}
-          {Platform.OS !== 'web' && initialRegion && (
-            <View pointerEvents="box-none" style={styles.mapMarkerHitOverlay}>
-              {visibleMapSites.map((item) => {
-                const position = markerDisplayPositions[item.id];
-                if (!position?.hittable) return null;
-
-                return (
-                  <MarkerHitTarget
-                    key={item.id}
-                    site={item}
-                    style={[
-                      styles.mapMarkerHitTarget,
-                      { left: position.left, top: position.top },
-                    ]}
-                    onPress={() =>
-                      selectSiteFromMap(() =>
-                        handleMapMarkerPress(item.id),
-                      )
-                    }
-                    onHoldStart={() => setHoldingSiteId(item.id)}
-                    onHoldCancel={() =>
-                      setHoldingSiteId((currentId) =>
-                        currentId === item.id ? null : currentId,
-                      )
-                    }
-                    onLongPress={() => handleSiteLongPress(item.id)}
-                  />
-                );
-              })}
-            </View>
+            <MapMarkerHitTargetsOverlay
+              visibleMapSites={visibleMapSites}
+              markerDisplayPositions={markerDisplayPositions}
+              onSitePress={(siteId) =>
+                selectSiteFromMap(() => handleMapMarkerPress(siteId))
+              }
+              onHoldStart={(siteId) => setHoldingSiteId(siteId)}
+              onHoldCancel={(siteId) =>
+                setHoldingSiteId((currentId) =>
+                  currentId === siteId ? null : currentId,
+                )
+              }
+              onLongPress={(siteId) => handleSiteLongPress(siteId)}
+            />
           )}
           {site && initialRegion && Platform.OS !== 'web' && (
             <View
@@ -599,7 +475,7 @@ export default function CenterScreen() {
           <ActivityIndicator size="large" color="#1672CE" style={styles.loader} />
         ) : site ? (
           <>
-            {/* Resumen del centro y conteos de estado de sus sensores. */}
+            {/* Resumen del centro. */}
             <View
               style={styles.siteHeader}
               onLayout={(event) => {
@@ -615,71 +491,37 @@ export default function CenterScreen() {
                 <Text style={styles.siteName}>{site.name}</Text>
                 <Text style={styles.siteArea}>{site.area}</Text>
               </View>
-              <View style={styles.liveBadge}>
-              </View>
             </View>
 
-            <View style={styles.sensorStatsCard}>
-              {SENSOR_SUMMARIES.map((summary, index) => {
-                const count = summary.key === 'total'
-                  ? sensorCount
-                  : sensorCounts[summary.key];
-                return (
-                  <View
-                    key={summary.key}
-                    style={[
-                      styles.sensorStatCell,
-                      index < SENSOR_SUMMARIES.length - 1 &&
-                        styles.sensorStatCellDivider,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statNumber,
-                        'numberStyle' in summary ? summary.numberStyle : undefined,
-                      ]}
-                    >
-                      {count}
-                    </Text>
-                    <Text
-                      style={styles.statLabel}
-                      numberOfLines={2}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.75}
-                    >
-                      {summary.label}
-                    </Text>
-                  </View>
-                );
-              })}
+            <View style={styles.actionButtons}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Ver sensores del centro ${site.name}`}
+                style={styles.actionButtonOutline}
+                onPress={() =>
+                  router.push({
+                    pathname: '/site/[id]',
+                    params: { id: String(site.id) },
+                  })
+                }
+              >
+                <Text style={styles.actionButtonTextOutline}>Ver sensores</Text>
+              </Pressable>
+
+              {/* Abre el formulario de registro asociado al centro seleccionado. */}
+              <Pressable
+                accessibilityRole="button"
+                style={styles.actionButtonSolid}
+                onPress={() =>
+                  router.push({
+                    pathname: '/sensor/new_sensor',
+                    params: { siteId: String(site.id), siteName: site.name },
+                  })
+                }
+              >
+                <Text style={styles.actionButtonTextSolid}>Registrar nuevo sensor</Text>
+              </Pressable>
             </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Ver sensores del centro ${site.name}`}
-              style={styles.button}
-              onPress={() =>
-                router.push({
-                  pathname: '/site/[id]',
-                  params: { id: String(site.id) },
-                })
-              }
-            >
-              <Text style={styles.buttonText}>Ver sensores</Text>
-            </Pressable>
-
-            {/* Abre el formulario de registro asociado al centro seleccionado. */}
-            <Pressable
-              style={styles.button}
-              onPress={() =>
-                router.push({
-                  pathname: '/sensor/new_sensor',
-                  params: { siteId: String(site.id), siteName: site.name },
-                })
-              }
-            >
-              <Text style={styles.buttonText}>Registrar nuevo sensor</Text>
-            </Pressable>
           </>
         ) : null}
       </ScrollView>
