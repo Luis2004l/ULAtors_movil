@@ -38,6 +38,7 @@ export interface PaginatedInterventions {
   };
 }
 
+/** Obtiene los datos necesarios para interventions. */
 export async function getInterventions(
   filters: InterventionFilters = {},
 ) {
@@ -72,6 +73,7 @@ export interface CloseInterventionInput {
   outcome_notes?: string;
 }
 
+/** Cierra intervention y devuelve el resultado actualizado. */
 export async function closeIntervention(
   interventionId: number,
   input: CloseInterventionInput,

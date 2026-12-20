@@ -13,10 +13,12 @@ import {
   View,
 } from 'react-native';
 
+/** Obtiene los datos necesarios para position label. */
 function getPositionLabel(sensor: Sensor) {
   return sensor.position === 'ponton' ? 'Pontón' : 'Jaula';
 }
 
+/** Renderiza el componente SensorPositionDiagram. */
 export function SensorPositionDiagram({
   position,
   sensors,
@@ -136,6 +138,7 @@ export function SensorPositionDiagram({
   );
 }
 
+/** Renderiza el componente SensorCard. */
 export function SensorCard({ sensor }: { sensor: Sensor }) {
   const status = getSensorStatusInfo(sensor);
 
@@ -167,6 +170,7 @@ export function SensorCard({ sensor }: { sensor: Sensor }) {
   );
 }
 
+/** Renderiza el componente SensorInfoModal. */
 export function SensorInfoModal({
   sensor,
   onClose,
@@ -252,6 +256,7 @@ export function SensorInfoModal({
   );
 }
 
+/** Renderiza el componente SensorDetailCard. */
 export function SensorDetailCard({ sensor }: { sensor: Sensor }) {
   const status = sensor ? getSensorStatusInfo(sensor) : SENSOR_STATUS.disconnected;
 
@@ -288,6 +293,7 @@ export function SensorDetailCard({ sensor }: { sensor: Sensor }) {
   );
 }
 
+/** Renderiza el componente SensorGroupAccordion. */
 export function SensorGroupAccordion({
   sensors,
 }: {

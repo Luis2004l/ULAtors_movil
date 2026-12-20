@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+/** Renderiza el componente SensorScreen. */
 export default function SensorScreen() {
   const params = useLocalSearchParams<{ siteId?: string; siteName?: string }>();
   const initialSiteId = params.siteId ? Number(params.siteId) : null;
@@ -35,6 +36,7 @@ export default function SensorScreen() {
   const [confirmationVisible, setConfirmationVisible] = useState(false);
 
   useEffect(() => {
+    /** Ejecuta la lógica de load. */
     const load = async () => {
       try {
         const result = await getSites({ active: true, page: 1, page_size: 100 });
@@ -55,6 +57,7 @@ export default function SensorScreen() {
     load();
   }, [initialSiteId]);
 
+  /** Obtiene los datos necesarios para sensor input. */
   const getSensorInput = () => {
     setError(null);
     if (!selectedSiteId) {
@@ -98,10 +101,12 @@ export default function SensorScreen() {
     };
   };
 
+  /** Ejecuta la operación de request confirmation. */
   const requestConfirmation = () => {
     if (getSensorInput()) setConfirmationVisible(true);
   };
 
+  /** Ejecuta la operación de confirm submit. */
   const confirmSubmit = async () => {
     const sensorInput = getSensorInput();
     if (!sensorInput) {

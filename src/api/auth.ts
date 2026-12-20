@@ -8,6 +8,7 @@ export interface ApiUser {
   scopes: string[];
 }
 
+/** Ejecuta la operación de login. */
 export async function login(username: string, password: string) {
   return request<{ access_token: string; token_type: string }>('/token', {
     method: 'POST',
@@ -16,10 +17,12 @@ export async function login(username: string, password: string) {
   });
 }
 
+/** Obtiene los datos necesarios para current user. */
 export async function getCurrentUser() {
   return request<ApiUser>('/users/me', { method: 'GET' });
 }
 
+/** Obtiene los datos necesarios para users. */
 export async function getUsers() {
   return request<ApiUser[]>('/users', { method: 'GET' });
 }

@@ -15,6 +15,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import MapView, { type Region } from 'react-native-maps';
 
+/** Obtiene los datos necesarios para all sites. */
 async function getAllSites() {
   const pageSize = 100;
   const firstPage = await getSites({ page: 1, page_size: pageSize });
@@ -36,6 +37,7 @@ function reportError(error: unknown, fallback: string, setError: (message: strin
   setError(error instanceof ApiError ? errorMessage(error) : fallback);
 }
 
+/** Configura el hook useCenterDashboard y expone su estado y acciones. */
 export default function useCenterDashboard(
   mapRef: RefObject<MapView | null>,
 ) {
@@ -55,6 +57,7 @@ export default function useCenterDashboard(
   const siteMapBounds = useMemo(() => getSiteMapBounds(mapSites), [mapSites]);
   const initialRegion = siteMapBounds ? getBoundsRegion(siteMapBounds) : null;
 
+  /** Gestiona el evento asociado a map region change complete. */
   const handleMapRegionChangeComplete = (region: Region) => {
     if (!siteMapBounds) return;
 
@@ -99,6 +102,7 @@ export default function useCenterDashboard(
   useEffect(() => {
     const requestId = selectionRequest.current;
     let active = true;
+    /** Ejecuta la lógica de load. */
     const load = async () => {
       try {
         const allSites = await getAllSites();
@@ -163,10 +167,12 @@ export default function useCenterDashboard(
     }
   };
 
+  /** Gestiona el evento asociado a map marker press. */
   const handleMapMarkerPress = (siteId: number) => {
     void selectSite(siteId);
   };
 
+  /** Selecciona site from list y actualiza la vista. */
   const selectSiteFromList = (siteId: number) => {
     void selectSite(siteId);
   };
@@ -190,6 +196,7 @@ export default function useCenterDashboard(
     setError(null);
   };
 
+  /** Muestra all sites en la interfaz. */
   const showAllSites = () => {
     clearSiteSelection();
     setStatusFilter(null);

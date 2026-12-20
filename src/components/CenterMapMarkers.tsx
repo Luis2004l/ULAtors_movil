@@ -41,6 +41,7 @@ interface MarkerHitTargetProps {
   onLongPress: () => void;
 }
 
+/** Ejecuta la lógica de marker hit target. */
 export function MarkerHitTarget({
   site,
   style,
@@ -56,6 +57,7 @@ export function MarkerHitTarget({
   const hapticInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const hapticsAvailable = useRef(true);
 
+  /** Ejecuta la lógica de stop hold haptics. */
   const stopHoldHaptics = () => {
     if (hapticStartTimer.current) clearTimeout(hapticStartTimer.current);
     if (hapticStopTimer.current) clearTimeout(hapticStopTimer.current);
@@ -65,6 +67,7 @@ export function MarkerHitTarget({
     hapticInterval.current = null;
   };
 
+  /** Ejecuta la lógica de trigger haptic pulse. */
   const triggerHapticPulse = () => {
     if (!hapticsAvailable.current) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
@@ -83,6 +86,7 @@ export function MarkerHitTarget({
     [],
   );
 
+  /** Gestiona el evento asociado a press. */
   const handlePress = () => {
     if (longPressTriggered.current) {
       longPressTriggered.current = false;
@@ -135,6 +139,7 @@ export function MarkerHitTarget({
   );
 }
 
+/** Renderiza el componente CenterMapMarker. */
 export function CenterMapMarker({
   site,
   selected,

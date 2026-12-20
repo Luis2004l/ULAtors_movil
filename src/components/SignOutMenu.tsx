@@ -2,6 +2,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+/** Renderiza el componente SignOutMenu. */
 export default function SignOutMenu() {
   const { signOut } = useAuth();
   const [visible, setVisible] = useState(false);

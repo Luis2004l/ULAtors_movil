@@ -10,6 +10,7 @@ const SITE_STATUS_COLORS = {
 
 export type SiteStatusFilter = keyof typeof SITE_STATUS_COLORS;
 
+/** Obtiene los datos necesarios para sensor status. */
 export function getSensorStatus(
   sensor: Pick<SiteSensor, 'transmitting' | 'status'>,
 ): SiteStatusFilter {
@@ -17,6 +18,7 @@ export function getSensorStatus(
   return sensor.status === 'ok' ? 'ok' : 'out_of_range';
 }
 
+/** Obtiene los datos necesarios para sensor status color. */
 export function getSensorStatusColor(
   sensor: Pick<SiteSensor, 'transmitting' | 'status'>,
 ) {

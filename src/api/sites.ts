@@ -39,6 +39,7 @@ export interface PaginatedSites {
   };
 }
 
+/** Obtiene los datos necesarios para sites. */
 export async function getSites(filters: SiteFilters = {}) {
   const params = new URLSearchParams();
 
@@ -58,6 +59,7 @@ export async function getSites(filters: SiteFilters = {}) {
   });
 }
 
+/** Obtiene los datos necesarios para site. */
 export async function getSite(siteId: number) {
   return request<Site>(`/sites/${siteId}`, { method: 'GET' });
 }

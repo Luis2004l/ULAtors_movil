@@ -13,13 +13,13 @@ import {
   getSiteMarkerColor,
   SiteStatusFilters,
 } from '@/components/SiteStatusFilters';
-import useCenterDashboard from '@/hooks/useCenterDashboard';
 import {
   isPointForCoordinateUnsupported,
   projectSitePosition,
 } from '@/hooks/mapUtils';
-import { router } from 'expo-router';
+import useCenterDashboard from '@/hooks/useCenterDashboard';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
@@ -42,6 +42,7 @@ interface SiteExpansion {
   diameter: number;
 }
 
+/** Renderiza el componente MapMarkerHitTargetsOverlay. */
 function MapMarkerHitTargetsOverlay({
   visibleMapSites,
   markerDisplayPositions,
@@ -82,6 +83,7 @@ function MapMarkerHitTargetsOverlay({
   );
 }
 
+/** Renderiza el componente CenterScreen. */
 export default function CenterScreen() {
   const mapRef = useRef<MapView | null>(null);
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
@@ -120,10 +122,12 @@ export default function CenterScreen() {
     (count, currentSite) => count + (currentSite.active ? 1 : 0),
     0,
   );
+  /** Selecciona site and scroll y actualiza la vista. */
   const selectSiteAndScroll = (selectSite: () => void) => {
     pendingSiteScroll.current = true;
     selectSite();
   };
+  /** Selecciona site from map y actualiza la vista. */
   const selectSiteFromMap = (selectSite: () => void) => {
     pendingSiteScroll.current = false;
     selectSite();
@@ -145,11 +149,13 @@ export default function CenterScreen() {
     ? visibleMapSites.filter((item) => item.id === site.id)
     : visibleMapSites;
 
+  /** Gestiona el evento asociado a site long press. */
   const handleSiteLongPress = (siteId: number) => {
     const selectedSite = visibleMapSites.find((item) => item.id === siteId);
     if (!selectedSite) return;
 
     const markerPosition = markerDisplayPositions[siteId];
+    /** Ejecuta la lógica de start expansion. */
     const startExpansion = (centerX: number, centerY: number) => {
       const diameter = Math.ceil(Math.hypot(screenSize.width, screenSize.height) * 2);
       if (diameter <= 0) {
@@ -200,6 +206,7 @@ export default function CenterScreen() {
   useEffect(() => {
     let active = true;
 
+    /** Ejecuta la lógica de update marker hit targets. */
     const updateMarkerHitTargets = async () => {
       const map = mapRef.current;
       if (!map || !mapRegion || mapSize.width <= 0 || mapSize.height <= 0) return;
@@ -276,29 +283,12 @@ export default function CenterScreen() {
       >
         <View style={styles.titleRow}>
           <Text style={styles.title}>Centros</Text>
-          <View
-            accessibilityLabel={
-              sites.length === 0 && loading
-                ? 'Cargando centros activos'
-                : `${activeSiteCount} centros activos`
-            }
-            style={styles.activeSiteCount}
-          >
-            <Text style={styles.activeSiteCountText}>
-              {sites.length === 0 && loading
-                ? '...'
-                : `${activeSiteCount} ${activeSiteCount === 1 ? 'activo' : 'activos'}`}
-            </Text>
-          </View>
+          
           <SignOutMenu />
         </View>
 
         <ErrorBanner message={error} />
 
-        {/* Selector rápido para elegir un centro o volver a la vista general. */}
-        <View style={styles.siteFilterHeader}>
-          <Text style={styles.siteFilterHeading}>Seleccionar centro</Text>
-        </View>
         <View style={styles.searchContainer}>
           <Ionicons name="search" size={20} color="#69727C" />
           <TextInput

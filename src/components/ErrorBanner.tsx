@@ -3,6 +3,7 @@ import { ApiError } from '@/api/client';
 import { theme } from '@/types';
 import { StyleSheet, Text, View } from 'react-native';
 
+/** Ejecuta la lógica de error banner. */
 export function ErrorBanner({ message }: { message: string | null }) {
   if (!message) {
     return null;
@@ -15,6 +16,7 @@ export function ErrorBanner({ message }: { message: string | null }) {
   );
 }
 
+/** Ejecuta la lógica de error message. */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (typeof error.detail === 'string') {

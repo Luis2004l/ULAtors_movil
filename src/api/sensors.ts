@@ -34,6 +34,7 @@ export interface PaginatedSensors {
   };
 }
 
+/** Obtiene los datos necesarios para sensors. */
 export async function getSensors(filters: SensorFilters = {}) {
   const params = new URLSearchParams();
 
@@ -54,6 +55,7 @@ export async function getSensors(filters: SensorFilters = {}) {
   );
 }
 
+/** Obtiene los datos necesarios para sensor. */
 export async function getSensor(sensorId: number) {
   return request<Sensor>(`/sensors/${sensorId}`, { method: 'GET' });
 }
@@ -68,6 +70,7 @@ export interface CreateSensorInput {
   medition?: string;
 }
 
+/** Crea el recurso indicado mediante sensor. */
 export async function createSensor(input: CreateSensorInput) {
   return request<Sensor>('/sensors', {
     method: 'POST',

@@ -11,6 +11,7 @@ export const SENSOR_STATUS: Record<SensorStatusKey, SensorStatusInfo> = {
   disconnected: ['Desconectado', '#FEE2E2', '#B91C1C'],
 };
 
+/** Obtiene los datos necesarios para sensor status info. */
 export function getSensorStatusInfo(
   sensor: Pick<Sensor, 'status' | 'transmitting'>,
 ): SensorStatusInfo {

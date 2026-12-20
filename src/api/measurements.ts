@@ -37,6 +37,7 @@ export interface MeasurementsOverviewFilters {
   depths?: number[];
 }
 
+/** Obtiene los datos necesarios para measurements. */
 export async function getMeasurements(
   filters: MeasurementFilters = {},
 ) {
@@ -63,6 +64,7 @@ export async function getMeasurements(
   );
 }
 
+/** Obtiene los datos necesarios para measurements overview. */
 export async function getMeasurementsOverview(
   filters: MeasurementsOverviewFilters,
 ) {

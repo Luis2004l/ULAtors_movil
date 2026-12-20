@@ -1,6 +1,7 @@
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { Stack } from 'expo-router';
 
+/** Renderiza el componente RootNavigator. */
 function RootNavigator() {
   const { token, isLoading } = useAuth();
 
@@ -24,6 +25,7 @@ function RootNavigator() {
   );
 }
 
+/** Renderiza el componente RootLayout. */
 export default function RootLayout() {
   return (
     <AuthProvider>

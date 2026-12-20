@@ -30,6 +30,7 @@ const OUTCOMES: { value: InterventionOutcome; label: string }[] = [
   { value: 'no_fault_found', label: 'Sin falla' },
 ];
 
+/** Renderiza el componente InterventionDetailScreen. */
 export default function InterventionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [intervention, setIntervention] = useState<InterventionWithNames | null>(null);
@@ -42,6 +43,7 @@ export default function InterventionDetailScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    /** Ejecuta la lógica de load. */
     const load = async () => {
       try {
         const result = await getInterventions({
@@ -76,6 +78,7 @@ export default function InterventionDetailScreen() {
     load();
   }, [id]);
 
+  /** Ejecuta la operación de submit. */
   const submit = async () => {
     if (!intervention || !outcome) return;
     setConfirmVisible(false);

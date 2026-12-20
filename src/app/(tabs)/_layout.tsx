@@ -2,6 +2,7 @@ import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { Tabs } from 'expo-router';
 import { TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+/** Renderiza el componente TabsLayout. */
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
 

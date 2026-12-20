@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+/** Obtiene los datos necesarios para all site sensors. */
 async function getAllSiteSensors(siteId: number) {
   const pageSize = 100;
   const firstPage = await getSensors({
@@ -45,6 +46,7 @@ async function getAllSiteSensors(siteId: number) {
   return sensors;
 }
 
+/** Renderiza el componente SiteSensorsScreen. */
 export default function SiteSensorsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [site, setSite] = useState<Site | null>(null);
@@ -61,6 +63,7 @@ export default function SiteSensorsScreen() {
   useEffect(() => {
     let active = true;
 
+    /** Ejecuta la lógica de load. */
     const load = async () => {
       const siteId = Number(id);
       setLoading(true);

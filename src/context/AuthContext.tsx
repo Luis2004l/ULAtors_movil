@@ -13,10 +13,12 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null);
 const TOKEN_KEY = 'ulators_auth_token';
 
+/** Renderiza el componente AuthProvider. */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  /** Ejecuta la lógica de sign out. */
   const signOut = useCallback(async () => {
     setAuthToken(null);
     setToken(null);
@@ -28,6 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [signOut]);
 
   useEffect(() => {
+    /** Ejecuta la lógica de restore session. */
     const restoreSession = async () => {
       const storedToken = await SecureStore.getItemAsync(TOKEN_KEY);
       if (storedToken) {
@@ -40,6 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     restoreSession();
   }, []);
 
+  /** Ejecuta la lógica de sign in. */
   const signIn = async (username: string, password: string) => {
     const { access_token } = await login(username, password);
     setAuthToken(access_token);
@@ -54,6 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Configura el hook useAuth y expone su estado y acciones. */
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {

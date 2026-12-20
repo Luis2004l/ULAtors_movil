@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+/** Renderiza el componente LoginScreen. */
 export default function LoginScreen() {
   const { signIn } = useAuth();
   const { width, height } = useWindowDimensions();
@@ -31,6 +32,7 @@ export default function LoginScreen() {
   const canSubmit =
     username.trim() !== '' && password !== '' && !submitting;
 
+  /** Ejecuta la lógica de on submit. */
   const onSubmit = async () => {
     setSubmitting(true);
     setError(null);

@@ -26,6 +26,7 @@ const SENSOR_STATUS: Record<Sensor['status'] | 'disconnected', [string, string, 
   disconnected: ['Desconectado', '#FEE2E2', '#B91C1C'],
 };
 
+/** Formatea el valor recibido para mostrarlo en la interfaz. */
 function formatOpenedAt(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -39,10 +40,12 @@ function formatOpenedAt(value: string) {
   }).format(date);
 }
 
+/** Obtiene los datos necesarios para intervention label. */
 function getInterventionLabel(id: string) {
   return /^\d+$/.test(id) ? `INT-${id.padStart(3, '0')}` : id;
 }
 
+/** Renderiza el componente InterventionDetailScreen. */
 export default function InterventionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [intervention, setIntervention] = useState<InterventionDetails | null>(null);
@@ -54,6 +57,7 @@ export default function InterventionDetailScreen() {
   useEffect(() => {
     let active = true;
 
+    /** Ejecuta la lógica de load. */
     const load = async () => {
       setLoading(true);
       setError(null);
@@ -184,7 +188,13 @@ export default function InterventionDetailScreen() {
                   <View style={styles.quickActions}>
                     <Pressable
                       accessibilityRole="button"
-                      onPress={() => router.push('/(tabs)/centro')}
+                      accessibilityLabel={`Ver sensores del centro ${site?.name || `Centro ${intervention.site_id}`}`}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/site/[id]',
+                          params: { id: String(site?.id ?? intervention.site_id) },
+                        })
+                      }
                       style={styles.quickAction}
                     >
                       <Text style={styles.quickActionText}>Ver sensores</Text>
@@ -299,8 +309,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 60,
     borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#1672CE',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',

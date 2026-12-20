@@ -2,36 +2,46 @@ import { ApiError } from '@/api/client';
 import { getInterventions, Intervention } from '@/api/interventions';
 import { getSensors } from '@/api/sensors';
 import { getSites, Site } from '@/api/sites';
+
 import { ErrorBanner, errorMessage } from '@/components/ErrorBanner';
 import SignOutMenu from '@/components/SignOutMenu';
+import { useAuth } from '@/context/AuthContext';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator, Pressable,
-  KeyboardAvoidingView, Platform, RefreshControl, ScrollView,
+  RefreshControl, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
 type InterventionWithNames = Intervention & {
   site_name?: string;
   sensor_name?: string;
 };
 
+/** Ejecuta la lógica de normalize search value. */
 function normalizeSearchValue(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
+/** Renderiza el componente HomeScreen. */
 export default function HomeScreen() {
+  // Permite cerrar la sesión desde el menú principal.
+  const { signOut } = useAuth();
+  // Información cargada desde la API para construir la lista.
   const [interventions, setInterventions] = useState<InterventionWithNames[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
   const [sensorNames, setSensorNames] = useState<Map<number, string>>(new Map());
+  // Estados de filtros y búsqueda.
   const [selectedSite, setSelectedSite] = useState<number | null>(null);
   const [searchText, setSearchText] = useState('');
+  // Estados de carga, actualización y errores.
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [menuVisible, setMenuVisible] = useState(false);
 
+  // Carga simultáneamente intervenciones abiertas, centros y sensores.
   const load = useCallback(async (refresh = false) => {
     if (refresh) {
       setRefreshing(true);
@@ -62,12 +72,14 @@ export default function HomeScreen() {
     }
   }, []);
 
+  // Recarga los datos cada vez que la pantalla vuelve a estar enfocada.
   useFocusEffect(
     useCallback(() => {
       void load();
     }, [load]),
   );
 
+  // Normaliza el texto y aplica filtros de centro y búsqueda.
   const normalizedSearch = normalizeSearchValue(searchText.trim());
   const visible = interventions.filter((item) => {
     if (selectedSite !== null && item.site_id !== selectedSite) return false;
@@ -91,15 +103,9 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
-      <KeyboardAvoidingView
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+
       <ScrollView
-        style={styles.keyboardScrollView}
         contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -198,15 +204,12 @@ export default function HomeScreen() {
           })
         )}
       </ScrollView>
-      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F4F7FA' },
-  keyboardView: { flex: 1 },
-  keyboardScrollView: { flex: 1 },
   header: {
     height: 64,
     paddingHorizontal: 22,
@@ -214,7 +217,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  content: { flexGrow: 1, paddingHorizontal: 22, paddingBottom: 36 },
+
+  content: { paddingHorizontal: 22, paddingBottom: 28 },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
