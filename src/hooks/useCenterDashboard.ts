@@ -1,7 +1,13 @@
 import { ApiError } from '@/api/client';
+<<<<<<< HEAD
 import { getSensors, type Sensor } from '@/api/sensors';
 import { getSite, getSites, type Site } from '@/api/sites';
 import { errorMessage } from '@/components/ErrorBanner';
+=======
+import { getSite, type Site } from '@/api/sites';
+import { errorMessage } from '@/components/ErrorBanner';
+import useSites from '@/hooks/useSites';
+>>>>>>> prototipo
 import {
   filterSitesByStatus,
   getSiteStatus,
@@ -15,6 +21,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import MapView, { type Region } from 'react-native-maps';
 
+<<<<<<< HEAD
 /** Obtiene los datos necesarios para all sites. */
 async function getAllSites() {
   const pageSize = 100;
@@ -32,6 +39,8 @@ async function getAllSites() {
   return allSites;
 }
 
+=======
+>>>>>>> prototipo
 // Traduce errores de API a mensajes visibles y conserva un texto local de respaldo.
 function reportError(error: unknown, fallback: string, setError: (message: string) => void) {
   setError(error instanceof ApiError ? errorMessage(error) : fallback);
@@ -42,12 +51,28 @@ export default function useCenterDashboard(
   mapRef: RefObject<MapView | null>,
 ) {
   // Estado del mapa, el centro seleccionado y sus conteos de sensores.
+<<<<<<< HEAD
   const [sites, setSites] = useState<Site[]>([]);
   const [site, setSite] = useState<Site | null>(null);
   const [statusFilter, setStatusFilter] = useState<SiteStatusFilter | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const selectionRequest = useRef(0);
+=======
+  const {
+    sites,
+    loading: sitesLoading,
+    error: sitesError,
+    load: loadSites,
+  } = useSites();
+  const [site, setSite] = useState<Site | null>(null);
+  const [statusFilter, setStatusFilter] = useState<SiteStatusFilter | null>(null);
+  const [selectionLoading, setSelectionLoading] = useState(false);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
+  const selectionRequest = useRef(0);
+  const loading = sitesLoading || selectionLoading;
+  const error = selectionError ?? sitesError;
+>>>>>>> prototipo
 
   const mapSites = useMemo(() => sites.filter(hasValidCoordinates), [sites]);
   const visibleMapSites = useMemo(
@@ -98,6 +123,7 @@ export default function useCenterDashboard(
     if (regionChanged) mapRef.current?.animateToRegion(boundedRegion, 250);
   };
 
+<<<<<<< HEAD
   // Carga los centros y completa sensores faltantes para calcular sus estados.
   useEffect(() => {
     const requestId = selectionRequest.current;
@@ -144,14 +170,25 @@ export default function useCenterDashboard(
       active = false;
     };
   }, []);
+=======
+  // Carga los centros compartidos con la pantalla principal.
+  useEffect(() => {
+    void loadSites();
+  }, [loadSites]);
+>>>>>>> prototipo
 
   // Carga el detalle del centro y descarta respuestas de selecciones anteriores.
   const selectSite = async (siteId: number) => {
     const requestId = ++selectionRequest.current;
     const cachedSite = sites.find((item) => item.id === siteId);
     if (cachedSite) setSite(cachedSite);
+<<<<<<< HEAD
     setLoading(true);
     setError(null);
+=======
+    setSelectionLoading(true);
+    setSelectionError(null);
+>>>>>>> prototipo
     try {
       const selected = await getSite(siteId);
       if (selectionRequest.current !== requestId) return;
@@ -161,9 +198,15 @@ export default function useCenterDashboard(
       });
     } catch (caughtError) {
       if (selectionRequest.current === requestId)
+<<<<<<< HEAD
         reportError(caughtError, 'No se pudo cargar el centro.', setError);
     } finally {
       if (selectionRequest.current === requestId) setLoading(false);
+=======
+        reportError(caughtError, 'No se pudo cargar el centro.', setSelectionError);
+    } finally {
+      if (selectionRequest.current === requestId) setSelectionLoading(false);
+>>>>>>> prototipo
     }
   };
 
@@ -182,7 +225,11 @@ export default function useCenterDashboard(
     const next = statusFilter === status ? null : status;
     setStatusFilter(next);
     selectionRequest.current += 1;
+<<<<<<< HEAD
     setLoading(false);
+=======
+    setSelectionLoading(false);
+>>>>>>> prototipo
     if (site && next !== null && getSiteStatus(site) !== next) {
       setSite(null);
     }
@@ -192,8 +239,13 @@ export default function useCenterDashboard(
   const clearSiteSelection = () => {
     selectionRequest.current += 1;
     setSite(null);
+<<<<<<< HEAD
     setLoading(false);
     setError(null);
+=======
+    setSelectionLoading(false);
+    setSelectionError(null);
+>>>>>>> prototipo
   };
 
   /** Muestra all sites en la interfaz. */

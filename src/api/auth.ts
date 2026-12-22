@@ -17,6 +17,7 @@ export async function login(username: string, password: string) {
   });
 }
 
+<<<<<<< HEAD
 /** Obtiene los datos necesarios para current user. */
 export async function getCurrentUser() {
   return request<ApiUser>('/users/me', { method: 'GET' });
@@ -26,3 +27,6 @@ export async function getCurrentUser() {
 export async function getUsers() {
   return request<ApiUser[]>('/users', { method: 'GET' });
 }
+=======
+
+>>>>>>> prototipo

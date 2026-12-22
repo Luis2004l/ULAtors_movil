@@ -53,6 +53,7 @@ export async function request<T>(
   return body as T;
 }
 
+<<<<<<< HEAD
 /** Construye las opciones de fetch con encabezados JSON y el cuerpo serializado. */
 export const jsonBody = (data: unknown): RequestInit => ({
   headers: { 'Content-Type': 'application/json' },
@@ -63,3 +64,6 @@ export const jsonBody = (data: unknown): RequestInit => ({
 export async function getHealthcheck() {
   return request<Record<string, unknown>>('/', { method: 'GET' });
 }
+=======
+
+>>>>>>> prototipo

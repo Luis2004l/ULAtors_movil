@@ -138,6 +138,7 @@ export function SensorPositionDiagram({
   );
 }
 
+<<<<<<< HEAD
 /** Renderiza el componente SensorCard. */
 export function SensorCard({ sensor }: { sensor: Sensor }) {
   const status = getSensorStatusInfo(sensor);
@@ -169,6 +170,9 @@ export function SensorCard({ sensor }: { sensor: Sensor }) {
     </View>
   );
 }
+=======
+
+>>>>>>> prototipo
 
 /** Renderiza el componente SensorInfoModal. */
 export function SensorInfoModal({

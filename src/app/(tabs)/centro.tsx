@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import type { Site } from '@/api/sites';
 import {
   CenterMapMarker,
@@ -26,12 +27,26 @@ import {
   Animated,
   Easing,
   Platform,
+=======
+import CenterMapSection from '@/components/CenterMapSection';
+import styles from '@/components/centerScreenStyles';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import SignOutMenu from '@/components/SignOutMenu';
+import { SiteStatusFilters } from '@/components/SiteStatusFilters';
+import useCenterDashboard from '@/hooks/useCenterDashboard';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { router } from 'expo-router';
+import { useRef, useState, type ComponentRef } from 'react';
+import {
+  ActivityIndicator,
+>>>>>>> prototipo
   Pressable,
   ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
+<<<<<<< HEAD
 import MapView, { type Region } from 'react-native-maps';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -83,12 +98,18 @@ function MapMarkerHitTargetsOverlay({
   );
 }
 
+=======
+import MapView from 'react-native-maps';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+>>>>>>> prototipo
 /** Renderiza el componente CenterScreen. */
 export default function CenterScreen() {
   const mapRef = useRef<MapView | null>(null);
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const scrollOffsetY = useRef(0);
   const pendingSiteScroll = useRef(false);
+<<<<<<< HEAD
   const [expansionProgress] = useState(() => new Animated.Value(0));
   const [screenSize, setScreenSize] = useState({ width: 0, height: 0 });
   const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
@@ -100,6 +121,9 @@ export default function CenterScreen() {
     Record<number, MarkerDisplayPosition>
   >({});
   const [markerPositionError, setMarkerPositionError] = useState<string | null>(null);
+=======
+  const [screenSize, setScreenSize] = useState({ width: 0, height: 0 });
+>>>>>>> prototipo
   // El hook reúne los datos del centro, la selección y la lógica de los filtros.
   const {
     sites,
@@ -118,10 +142,13 @@ export default function CenterScreen() {
     clearSiteSelection,
     showAllSites,
   } = useCenterDashboard(mapRef);
+<<<<<<< HEAD
   const activeSiteCount = sites.reduce(
     (count, currentSite) => count + (currentSite.active ? 1 : 0),
     0,
   );
+=======
+>>>>>>> prototipo
   /** Selecciona site and scroll y actualiza la vista. */
   const selectSiteAndScroll = (selectSite: () => void) => {
     pendingSiteScroll.current = true;
@@ -145,6 +172,7 @@ export default function CenterScreen() {
   const filteredSiteOptions = siteFilterOptions.filter((option) =>
     option.label.toLowerCase().includes(searchQuery.toLowerCase()),
   );
+<<<<<<< HEAD
   const filteredMapSites = site
     ? visibleMapSites.filter((item) => item.id === site.id)
     : visibleMapSites;
@@ -263,6 +291,8 @@ export default function CenterScreen() {
       active = false;
     };
   }, [mapRegion, mapSize, visibleMapSites]);
+=======
+>>>>>>> prototipo
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
@@ -339,6 +369,7 @@ export default function CenterScreen() {
           selected={statusFilter}
           onSelect={toggleStatusFilter}
         />
+<<<<<<< HEAD
         <Text style={[styles.sectionTitle, styles.sectionHeading]}>
           Mapa de centros de cultivo
         </Text>
@@ -460,6 +491,25 @@ export default function CenterScreen() {
             no son válidas.
           </Text>
         )}
+=======
+        <CenterMapSection
+          mapRef={mapRef}
+          scrollOffsetY={scrollOffsetY}
+          screenSize={screenSize}
+          sites={sites}
+          site={site}
+          statusFilter={statusFilter}
+          loading={loading}
+          visibleMapSites={visibleMapSites}
+          invalidCoordinateCount={invalidCoordinateCount}
+          initialRegion={initialRegion}
+          onMapMarkerPress={(siteId) =>
+            selectSiteFromMap(() => handleMapMarkerPress(siteId))
+          }
+          onMapRegionChangeComplete={handleMapRegionChangeComplete}
+          onClearSiteSelection={clearSiteSelection}
+        />
+>>>>>>> prototipo
 
         {loading ? (
           <ActivityIndicator size="large" color="#1672CE" style={styles.loader} />
@@ -515,6 +565,7 @@ export default function CenterScreen() {
           </>
         ) : null}
       </ScrollView>
+<<<<<<< HEAD
       {siteExpansion && (
         <Animated.View
           pointerEvents="none"
@@ -532,6 +583,8 @@ export default function CenterScreen() {
           ]}
         />
       )}
+=======
+>>>>>>> prototipo
       </View>
     </SafeAreaView>
   );
