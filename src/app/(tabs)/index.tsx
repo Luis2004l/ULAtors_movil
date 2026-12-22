@@ -1,11 +1,9 @@
 import { ApiError } from '@/api/client';
 import { getInterventions, Intervention } from '@/api/interventions';
 import { getSensors } from '@/api/sensors';
-import { getSites, Site } from '@/api/sites';
-
 import { ErrorBanner, errorMessage } from '@/components/ErrorBanner';
 import SignOutMenu from '@/components/SignOutMenu';
-import { useAuth } from '@/context/AuthContext';
+import useSites from '@/hooks/useSites';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -26,11 +24,9 @@ function normalizeSearchValue(value: string) {
 
 /** Renderiza el componente HomeScreen. */
 export default function HomeScreen() {
-  // Permite cerrar la sesión desde el menú principal.
-  const { signOut } = useAuth();
   // Información cargada desde la API para construir la lista.
   const [interventions, setInterventions] = useState<InterventionWithNames[]>([]);
-  const [sites, setSites] = useState<Site[]>([]);
+  const { sites, error: sitesError, load: loadSites } = useSites();
   const [sensorNames, setSensorNames] = useState<Map<number, string>>(new Map());
   // Estados de filtros y búsqueda.
   const [selectedSite, setSelectedSite] = useState<number | null>(null);
@@ -48,13 +44,12 @@ export default function HomeScreen() {
     }
     setError(null);
     try {
-      const [interventionResult, siteResult, sensorResult] = await Promise.all([
+      const [interventionResult, sensorResult] = await Promise.all([
         getInterventions({ status: 'open', page: 1, page_size: 100 }),
-        getSites({ active: true, page: 1, page_size: 100 }),
         getSensors({ page: 1, page_size: 100 }),
+        loadSites(),
       ]);
       setInterventions(interventionResult.data as InterventionWithNames[]);
-      setSites(siteResult.data);
       setSensorNames(
         new Map(sensorResult.data.map((sensor) => [sensor.id, sensor.sensor_name])),
       );
@@ -68,7 +63,7 @@ export default function HomeScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [loadSites]);
 
   // Recarga los datos cada vez que la pantalla vuelve a estar enfocada.
   useFocusEffect(
@@ -117,7 +112,7 @@ export default function HomeScreen() {
           <SignOutMenu />
         </View>
         <Text style={styles.subtitle}>Pendientes de atención · {visible.length}</Text>
-        <ErrorBanner message={error} />
+        <ErrorBanner message={error ?? sitesError} />
 
         <TextInput
           accessibilityLabel="Buscar por centro o sensor"
